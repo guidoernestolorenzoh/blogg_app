@@ -11,6 +11,22 @@ export const usePostStore = create((set, get) => ({
   hasMore: true,
   myPosts: [],
   relatedPosts: [],
+  sidebarPosts: [],
+
+  fetchSidebarPosts: async () => {
+      try {
+        const res = await fetch(`${API_URL}/posts`, {
+          method: "GET",
+        });
+        const data = await res.json();
+        if (!res.ok)
+          throw new Error(data.message || "Error al cargar los posts");
+        set({ sidebarPosts: data });
+      } catch (error) {
+        set({ error: error.message });
+      } 
+      return;
+  },
 
   fetchPostById: async (id) => {
     const token = useAuthStore.getState().token;    
@@ -48,6 +64,7 @@ export const usePostStore = create((set, get) => ({
             post: viewData,
             posts: get().posts.map((p) => (p._id === id ? viewData : p)),
           });
+          get().fetchSidebarPosts();
         }
       }
       
@@ -77,7 +94,7 @@ export const usePostStore = create((set, get) => ({
           : [data, ...get().posts],
       });
       
-      
+      await get().fetchSidebarPosts();
       return data;
       } catch (error) {
         set({ error: error.message });
@@ -108,6 +125,24 @@ export const usePostStore = create((set, get) => ({
     if (page === 1) set({ loading: true, error: null });
     try {
       const res = await fetch(`${API_URL}/posts?page=${page}&limit=6`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Error al cargar los posts");
+      if (page === 1) {
+        set({ posts: data.posts, hasMore: data.hasMore });
+      } else {
+        set({ posts: [...get().posts, ...data.posts], hasMore: data.hasMore });
+      }
+    } catch (error) {
+      set({ error: error.message });
+    } finally {
+      if (page === 1) set({ loading: false });
+    }
+  },
+  
+  fetchPostsByTags: async (tag, page, limit) => {
+    if (page === 1) set({ loading: true, error: null });
+    try {
+      const res = await fetch(`${API_URL}/posts?tag=${encodeURIComponent(tag)}&page=${page}&limit=${limit}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Error al cargar los posts");
       if (page === 1) {
@@ -191,7 +226,7 @@ export const usePostStore = create((set, get) => ({
       if (data.post.status === "published") {
         set({ posts: [data.post, ...get().posts] });
       }
-
+      await get().fetchSidebarPosts();
       return data.post;
     } catch (error) {
       set({ error: error.message });
@@ -231,7 +266,7 @@ export const usePostStore = create((set, get) => ({
         myPosts: get().myPosts.map((p) => (p._id === id ? data.post : p)),
 
       });
-
+      await get().fetchSidebarPosts();
       return data.post;
     } catch (error) {
       set({ error: error.message });
@@ -253,6 +288,7 @@ export const usePostStore = create((set, get) => ({
         posts: get().posts.map((p) => (p._id === id ? data : p)),
         myPosts: get().myPosts.map((p) => (p._id === id ? data : p))
       });
+      get().fetchSidebarPosts();
       return data;
     } catch (error) {
       set({ error: error.message });
@@ -272,6 +308,7 @@ export const usePostStore = create((set, get) => ({
         posts: get().posts.map((p) => (p._id === id ? data : p)),
         myPosts: get().myPosts.map((p) => (p._id === id ? data : p))
       });
+      get().fetchSidebarPosts();
       return data;
     } catch (error) {
       set({ error: error.message });
@@ -293,6 +330,7 @@ export const usePostStore = create((set, get) => ({
         posts: get().posts.filter((p) => p._id !== id ),
         myPosts: get().myPosts.filter((p) => p._id !== id )
       });
+      await get().fetchSidebarPosts();
       return data;
     } catch (error) {
       set({ error: error.message });

@@ -9,9 +9,13 @@ const TagInput = ({ tags, setTags }) => {
       e.preventDefault();
       const newTag = input.trim();
 
-      if (!tags.some((t) => t.name === newTag)) {
+      const isDuplicate = tags.some(
+        (t) => t.name.toLowerCase() === newTag.toLowerCase()
+      );
+      if (!isDuplicate && tags.length < 5) {
         setTags([...tags, { id: crypto.randomUUID(), name: newTag }]);
       }
+      
       setInput("");
     } else if (e.key === "Backspace" && !input && tags.length) {
       setTags(tags.slice(0, -1));
@@ -49,6 +53,7 @@ const TagInput = ({ tags, setTags }) => {
         </Label>
         <Input
           value={input}
+          disabled={tags.length >= 5}
           onChange={(e) => setInput(e.target.value)}
           className="inputs-rounded"
           placeholder="Enter tags"

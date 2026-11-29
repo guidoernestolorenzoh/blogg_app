@@ -25,13 +25,13 @@ import Profile from "../../components/Profile";
 import Image from "../../components/Image";
 import { usePostStore } from "../../store/usePostStore";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { timeAgo } from "../../utils";
 import { useAuthStore } from "../../store/useAuthStore";
 import CreatePostModal from "../../components/Modals/CreatePostModal";
 import DeleteDialog from "../../components/Modals/DeleteDialog";
 import ShareMenu from "../../components/ShareMenu";
-import RelatedContent from "../../components/relatedContent";
+import RelatedContent from "../../components/RelatedContent";
 
 const PostPage = () => {
   const {
@@ -260,15 +260,15 @@ const PostPage = () => {
             </div>
 
             <div className="">
-              {post?.tags.length > 0 && ( 
-                post.tags.map((postTag)=> (
-                <Chip className="mx-2 my-1">
-                  {/* <CircleFill width={6} /> */}
-                  <Hashtag/>
-                  <Chip.Label>{postTag}</Chip.Label>
-                </Chip>
-                ))         
-              )}
+              {post?.tags.length > 0 &&
+                post.tags.map((postTag) => (
+                  <Link key={postTag} to={`/tag/${encodeURIComponent(postTag)}`}>
+                    <Chip className="mx-2 my-1">
+                      <Hashtag />
+                      <Chip.Label>{postTag}</Chip.Label>
+                    </Chip>
+                  </Link>
+                ))}
             </div>
 
             <div className="flex justify-between mt-2 items-center">

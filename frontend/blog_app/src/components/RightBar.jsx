@@ -24,20 +24,20 @@ import { Link } from "react-router-dom";
 
 const RightBar = () => {
   const { theme } = useTheme();
-  const { posts, fetchPosts } = usePostStore();
+  const { sidebarPosts, fetchSidebarPosts } = usePostStore();
 
   useEffect(() => {
-    fetchPosts();
+    fetchSidebarPosts();
   }, []);
 
   const totalLikesPorAutor = (autor) =>
-    posts
+    sidebarPosts
       .filter((p) => (p.author?._id || p.author) === autor._id)
       .reduce((suma, p) => suma + (p.likes || 0), 0);
 
   const autores = [
     ...new Map(
-      posts.filter((p) => p.author).map((p) => [p.author._id, p.author]),
+      sidebarPosts.filter((p) => p.author).map((p) => [p.author._id, p.author]),
     ).values(),
   ]
     .sort((a, b) => totalLikesPorAutor(b) - totalLikesPorAutor(a))
@@ -45,15 +45,15 @@ const RightBar = () => {
 
   const categorias = [
     ...new Map(
-      posts.filter((p) => p.category).map((p) => [p.category._id, p.category]),
+      sidebarPosts.filter((p) => p.category).map((p) => [p.category._id, p.category]),
     ).values(),
   ];
 
-  const blogsOrdenados = [...posts]
+  const blogsOrdenados = [...sidebarPosts]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 4);
 
-  if (!posts)
+  if (!sidebarPosts.length === 0)
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex items-center justify-center gap-2">

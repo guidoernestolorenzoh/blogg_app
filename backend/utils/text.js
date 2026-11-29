@@ -13,6 +13,17 @@ function dividirPorLongitud(texto, palabrasPorParrafo) {
   
     return parrafos;
   }
+
+  const normalizeTags = (array)=> {
+      if (typeof array === "string")  array = [array];
+      if (!Array.isArray(array)) return [];
+
+      const tags = [... new Set(
+        array.map((a)=> a.toString().trim().toLowerCase()).filter(Boolean)
+      )].slice(0, 5);
+
+      return tags;
+  }
   
   function formatearTextoEnParrafos(texto, oracionesPorParrafo = 1) {
     if (!texto) return [];
@@ -41,5 +52,5 @@ function dividirPorLongitud(texto, palabrasPorParrafo) {
     return parrafos[0] || "";
   }
   
-  module.exports = { formatearTextoEnParrafos, generarExcerpt };
+  module.exports = { formatearTextoEnParrafos, generarExcerpt, normalizeTags };
   

@@ -4,8 +4,7 @@ import { usePostStore } from "../../store/usePostStore";
 import {
   CircleMinusFill,
   Heart,
-  Comment,
-  CircleFill,
+  Comment,  
   Eye,
   HeartFill,
 } from "@gravity-ui/icons";
@@ -20,7 +19,7 @@ import ShareMenu from "../../components/ShareMenu";
 const CategoryPage = () => {
   const { slug } = useParams();
 
-  const { post, posts, loading, fetchPosts, likePost } = usePostStore();
+  const { posts, loading, fetchPosts, likePost } = usePostStore();
   const { user, token } = useAuthStore();
   const navigate = useNavigate();
   const [likingId, setLikingId] = useState(null);
@@ -68,7 +67,7 @@ const CategoryPage = () => {
     <>
       <div className="flex max-w-7xl mx-16 px-4 my-2">
         <Chip className="rounded-full bg-warning-soft px-4 py-2  text-warning-soft-foreground gap-2 ">
-          <CircleFill width={10} />
+          <span className="text-lg">Categoría:</span>          
           <Chip.Label className="text-lg">{filteredCategory}</Chip.Label>
         </Chip>
       </div>
@@ -143,7 +142,7 @@ const CategoryPage = () => {
                     <Button variant="ghost">
                       <Comment className="size-6 text-gray-500" />
                     </Button>
-                    <ShareMenu post={post} />
+                    <ShareMenu post={p} />
                   </div>
                   <div className="flex items-center text-gray-400 gap-2">
                     <span>{p?.views} views</span>

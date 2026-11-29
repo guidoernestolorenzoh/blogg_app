@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const Post = require("../models/Post");
 const Category = require("../models/Category");
-const { generarExcerpt } = require("../utils/text");
+const { generarExcerpt, normalizeTags } = require("../utils/text");
 
 const createPost = async (req, res) => {
   try {
@@ -21,11 +21,8 @@ const createPost = async (req, res) => {
     const coverImage = req.file
       ? `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`
       : "";
-    const tags = req.body.tags
-      ? Array.isArray(req.body.tags)
-        ? req.body.tags
-        : [req.body.tags]
-      : [];
+      
+    const tags = normalizeTags(req.body.tags);
     const excerpt = generarExcerpt(content, 3);
     const post = await Post.create({
       title,
@@ -111,9 +108,7 @@ const updatePost = async (req, res) => {
       updateData.status = req.body.status;
     }
     if (req.body.tags !== undefined) {
-      updateData.tags = Array.isArray(req.body.tags)
-        ? req.body.tags
-        : [req.body.tags];
+      updateData.tags = normalizeTags(req.body.tags);
     }
     if (req.file) {
       updateData.coverImage = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
@@ -179,9 +174,13 @@ const deletePost = async (req, res) => {
 }
 
 const getPosts = async (req, res) => {
+  const tag = req.query.tag?.toString().trim().toLowerCase();
+  const filter = {status: "published"};
+  if (tag) filter.tags = tag;
+
   try {
     if (!req.query.page || !req.query.limit) {
-      const posts = await Post.find({ status: "published" })
+      const posts = await Post.find(filter)
         .populate("author", "name avatar bio title email")
         .populate("category", "name slug")
         .sort({ createdAt: -1 });
@@ -192,11 +191,11 @@ const getPosts = async (req, res) => {
     const limit = parseInt(req.query.limit);
     const skip = (page - 1) * limit;
 
-    const total = await Post.countDocuments({ status: "published" });
+    const total = await Post.countDocuments(filter);
     const totalPages = Math.ceil(total / limit);
     const hasMore = page < totalPages;
 
-    const posts = await Post.find({ status: "published" })
+    const posts = await Post.find(filter)
       .populate("author", "name avatar bio title email")
       .populate("category", "name slug")
       .sort({ createdAt: -1 })

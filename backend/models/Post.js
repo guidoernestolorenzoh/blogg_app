@@ -69,4 +69,5 @@ postSchema.pre("validate", function () {
     }
   });
 
+postSchema.index({tags: 1});
 module.exports = mongoose.model("Post", postSchema);

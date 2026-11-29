@@ -32,9 +32,10 @@ const CreatePostModal = ({
   const { createPost, updatePost } = usePostStore();
   const { categories, fetchCategories } = useCategoryStore();
   const fileInputRef = useRef(null);
-  const [content, setContent] = useState("");
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
+  const [prevPostId, setPrevPostId] = useState(post?._id);
+  const [title, setTitle] = useState(post?.title || "");
+  const [content, setContent] = useState(post?.content || "");
+  const [category, setCategory] = useState(post?.category?._id || post?.category || "");
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -46,30 +47,19 @@ const CreatePostModal = ({
     coverImage: "",
     status: "published",
     excerpt: "",
-    tags: [],
+    tags: (post?.tags || []).map((t, i) => ({
+      id: i,
+      name: typeof t === "string" ? t : t.name,
+    })),
   });
 
   useEffect(() => {
     fetchCategories();
   }, []);
 
-  useEffect(() => {
-    if (!post) return;
-    setTitle(post.title || "");
-    setContent(post.content || "");
-    setCategory(post.category?._id || post.category || "");
-    setPostData((prev) => ({
-      ...prev,
-      tags: (post.tags || []).map((t, i) => ({
-        id: i,
-        name: typeof t === "string" ? t : t.name,
-      })),
-    }));
-    setCoverImage("");
-  }, [post]);
-
-  const resetForm = () => {
-    if (isEditing && post) {
+  if (post?._id !== prevPostId) {
+    setPrevPostId(post?._id);
+    if (post) {
       setTitle(post.title || "");
       setContent(post.content || "");
       setCategory(post.category?._id || post.category || "");
@@ -80,18 +70,15 @@ const CreatePostModal = ({
           name: typeof t === "string" ? t : t.name,
         })),
       }));
+      setCoverImage("");      
     } else {
       setTitle("");
       setContent("");
       setCategory("");
       setCoverImage("");
       setPostData((prev) => ({ ...prev, tags: [] }));
-      setErrors({});
-      if (fileInputRef.current) fileInputRef.current.value = "";
     }
-    setCoverImage("");
-    setErrors({});
-  };
+  }
 
   const handleSubmit = async (e, close, status = "published") => {
     e?.preventDefault?.();
@@ -137,7 +124,6 @@ const CreatePostModal = ({
         });
         await promise;
       }
-      resetForm();
       close();
     } catch (err) {
       console.error(err);
@@ -147,7 +133,12 @@ const CreatePostModal = ({
   };
 
   const handleOpenChange = (open) => {
-    if (!open) resetForm();
+    if (!open) {
+      setPrevPostId(null);
+      setErrors({});
+      setCoverImage("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
     onOpenChange?.(open);
   };
 
@@ -322,13 +313,16 @@ const CreatePostModal = ({
                         )}
                       </TextField>
                       <TextField>
+                        <span className="text-muted mb-2">
+                          Solo puede escribir hasta 5 etiquetas
+                        </span>
                         <TagInput
                           key={post?._id || "new"}
                           tags={postData?.tags || []}
                           setTags={(data) => {
                             handleValueChange("tags", data);
                           }}
-                        />                        
+                        />
                       </TextField>
 
                       <TextField>
