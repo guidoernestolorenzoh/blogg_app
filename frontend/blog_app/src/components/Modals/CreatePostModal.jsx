@@ -297,8 +297,8 @@ const CreatePostModal = ({
                         <Label>
                           Content <span className="text-red-500">*</span>
                         </Label>
-                        <TextArea
-                          ariaLevel={4}
+                        <TextArea                          
+                          rows={6}
                           type="text"
                           value={content}
                           onChange={(e) => setContent(e.target.value)}

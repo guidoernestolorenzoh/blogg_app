@@ -1,4 +1,4 @@
-const TextArea = ({ariaLevel, type, value, onChange, placeholder, className}) => {
+const TextArea = ({ariaLevel, type, value, rows, onChange, placeholder, className}) => {
   return (
     <textarea
       aria-level={ariaLevel}
@@ -7,6 +7,7 @@ const TextArea = ({ariaLevel, type, value, onChange, placeholder, className}) =>
       onChange={onChange}      
       placeholder={placeholder}
       className={className}
+      rows={rows}
     />
   );
 };

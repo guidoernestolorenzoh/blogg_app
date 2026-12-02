@@ -32,8 +32,15 @@ import CreatePostModal from "../../components/Modals/CreatePostModal";
 import DeleteDialog from "../../components/Modals/DeleteDialog";
 import ShareMenu from "../../components/ShareMenu";
 import RelatedContent from "../../components/RelatedContent";
+import CommentInput from "../../components/Modals/Inputs/CommentInput";
+import { useCommentStore } from "../../store/useCommentStore";
+import Comments from "../../components/Comments";
 
 const PostPage = () => {
+  const {
+    comments,
+    fetchComments
+  } = useCommentStore();
   const {
     post,
     loading,
@@ -87,6 +94,7 @@ const PostPage = () => {
   useEffect(() => {
     fetchPostById(id);
     fetchRelatedPosts(id);
+    fetchComments(id)
   }, [id]);
 
   const handleLike = async () => {
@@ -305,6 +313,11 @@ const PostPage = () => {
               </div>
             </div>
             <Separator className="mt-4" />
+            {/* comments */}
+            <CommentInput postId={id}/>
+            <Comments comments={comments} user={user}/>
+            
+            {/* related post */}
             {relatedPosts.length > 0 && (
               <div className="flex flex-col">
                 <h2 className="text-3xl my-6">Sugerencias para tí</h2>
