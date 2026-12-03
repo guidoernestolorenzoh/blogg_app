@@ -30,12 +30,12 @@ const CommentInput = ({postId}) => {
       <TextField
         fullWidth
         aria-label="Comment input"
-        className="rounded-3xl shadow-md flex w-sm flex-col sm:w-full my-6"
+        className="rounded-3xl cursor-pointer shadow-md flex w-sm flex-col sm:w-full my-6"
         name="comment"
       >
-        <InputGroup fullWidth className="flex flex-col gap-2 rounded-3xl py-2">
+        <InputGroup fullWidth className="flex flex-col w-full border outline-0 bg-white px-4 text-sm text-gray-700 gap-2 rounded-3xl py-2 placeholder:text-gray-400 dark:bg-zinc-900 dark:text-gray-200 dark:outline-0">
           <InputGroup.TextArea
-            className="w-full resize-none text-lg px-5 py-2 text-area-roundeduoip "
+            className="w-full resize-none text-lg px-5 py-2"
             placeholder="Deja tu comentario..."
             rows={1}
             value={message}

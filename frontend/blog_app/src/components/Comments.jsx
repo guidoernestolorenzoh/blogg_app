@@ -55,7 +55,7 @@ const Comments = ({ comments, user }) => {
                   (id) => id.toString() === user?._id?.toString(),
                 );
                 return (
-                  <div key={c._id} className="flex flex-col gap-2">
+                  <div key={c._id} className="flex flex-col gap-2 mt-3">
                     {/* Header: profile + nombre + fecha */}
                     <div className="flex gap-3 items-center">
                       <Profile
@@ -72,7 +72,7 @@ const Comments = ({ comments, user }) => {
                     </div>
 
                     {/* Comment */}
-                    <p className="text-justify text-lg dark:text-gray-300">
+                    <p className="text-justify mt-3 text-lg dark:text-gray-300">
                       {c?.message}
                     </p>
 
