@@ -15,6 +15,7 @@ import Input from "../../src/components/Inputs/Input";
 import { useAuthStore } from "../store/useAuthStore";
 import { profileSchema } from "../schemas/profileSchema";
 import CommentsProfile from "./CommentsProfile";
+import { Link } from "react-router-dom";
 
 const TabsAuthors = ({
   posts,
@@ -24,7 +25,10 @@ const TabsAuthors = ({
   showPersonalInfo = false,
   showAbout = false,
 }) => {
-  const [activeTab, setActiveTab] = useState(showPersonalInfo ? "personalInfo" : "posts", showAbout ? "about" : "");
+  const [activeTab, setActiveTab] = useState(
+    showPersonalInfo ? "personalInfo" : "posts",
+    showAbout ? "about" : "",
+  );
   const [sortBy, setSortBy] = useState("short");
   const [isOpen, setIsOpen] = useState(false);
   const [form, setForm] = useState({ name: "", title: "", bio: "" });
@@ -96,78 +100,79 @@ const TabsAuthors = ({
 
   const tabs = [
     ...(showPersonalInfo
-    ? [
-        {
-          id: "personalInfo",
-          label: "Personal Information",
-          content: (
-            <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="flex flex-col gap-2 w-full text-sm font-medium text-gray-400">
-                <div className="flex gap-1">
-                  Full Name
-                  <span className="text-red-500">*</span>
-                </div>
-                <div className="relative w-full">
-                  <Input
-                    type="text"
-                    value={form.name}
-                    onChange={handleChange("name")}
-                    onBlur={handleBlur("name")}
-                    required
-                    placeholder="Full name"
-                    className="transition-all w-full rounded-full border outline-0 border-gray-200 bg-white py-3.5 pl-6 text-sm text-gray-700 dark:bg-zinc-900 dark:border dark:border-zinc-700 dark:text-gray-200 dark:outline-0"
-                  />
-                  {errors.name?.[0] && (
-                    <p className="text-sm mt-3 ml-3 text-red-500">
-                      {errors.name[0]}
-                    </p>
-                  )}
-                </div>
-              </label>
+      ? [
+          {
+            id: "personalInfo",
+            label: "Personal Information",
+            content: (
+              <form
+                noValidate
+                onSubmit={handleSubmit}
+                className="flex flex-col gap-6"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="flex flex-col gap-2 w-full text-sm font-medium text-gray-400">
+                    <div className="flex gap-1">
+                      Full Name
+                      <span className="text-red-500">*</span>
+                    </div>
+                    <div className="relative w-full">
+                      <Input
+                        type="text"
+                        value={form.name}
+                        onChange={handleChange("name")}
+                        onBlur={handleBlur("name")}
+                        required
+                        placeholder="Full name"
+                        className="transition-all w-full rounded-full border outline-0 border-gray-200 bg-white py-3.5 pl-6 text-sm text-gray-700 dark:bg-zinc-900 dark:border dark:border-zinc-700 dark:text-gray-200 dark:outline-0"
+                      />
+                      {errors.name?.[0] && (
+                        <p className="text-sm mt-3 ml-3 text-red-500">
+                          {errors.name[0]}
+                        </p>
+                      )}
+                    </div>
+                  </label>
 
-              <label className="flex flex-col gap-2 w-full text-sm font-medium text-gray-400">
-                <div className="flex gap-1">
-                  Title                 
+                  <label className="flex flex-col gap-2 w-full text-sm font-medium text-gray-400">
+                    <div className="flex gap-1">Title</div>
+                    <div className="relative w-full">
+                      <Input
+                        type="text"
+                        name="title"
+                        value={form.title}
+                        onChange={handleChange("title")}
+                        placeholder="Ej. Fotógrafo"
+                        className="transition-all w-full rounded-full border outline-0 border-gray-200 bg-white py-3.5 pl-6 text-sm text-gray-700 dark:bg-zinc-900 dark:border dark:border-zinc-700 dark:text-gray-200 dark:outline-0"
+                      />
+                    </div>
+                  </label>
                 </div>
-                <div className="relative w-full">
-                  <Input
-                    type="text"
-                    name="title"
-                    value={form.title}
-                    onChange={handleChange("title")}
-                    placeholder="Ej. Fotógrafo"
-                    className="transition-all w-full rounded-full border outline-0 border-gray-200 bg-white py-3.5 pl-6 text-sm text-gray-700 dark:bg-zinc-900 dark:border dark:border-zinc-700 dark:text-gray-200 dark:outline-0"
-                  />
+
+                <div className="">
+                  {/* Your Bio */}
+                  <label className="flex flex-col gap-2 text-sm font-medium text-gray-400">
+                    <div className="flex gap-1">Bio</div>
+                    <textarea
+                      name="bio"
+                      value={form.bio}
+                      onChange={handleChange("bio")}
+                      rows={4}
+                      placeholder="Cuéntanos sobre ti..."
+                      className="w-full rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-700 outline-none focus:ring-2 focus:ring-blue-400 dark:bg-zinc-900 dark:border dark:border-zinc-700 dark:text-gray-200"
+                    />
+                  </label>
                 </div>
-              </label>
-            </div>
-
-            <div className="">
-              {/* Your Bio */}
-              <label className="flex flex-col gap-2 text-sm font-medium text-gray-400">
-                <div className="flex gap-1">Bio</div>
-                <textarea
-                  name="bio"
-                  value={form.bio}
-                  onChange={handleChange("bio")}
-                  rows={4}
-                  placeholder="Cuéntanos sobre ti..."
-                  className="w-full rounded-2xl border border-gray-200 bg-white p-4 text-sm text-gray-700 outline-none focus:ring-2 focus:ring-blue-400 dark:bg-zinc-900 dark:border dark:border-zinc-700 dark:text-gray-200"
-                />
-              </label>
-
-            </div>
-              {/* button submit */}
-              <Button isDisabled={saving} type="submit">
-                <FloppyDisk />
-                <span>{saving ? "Guardando..." : "Guardar"}</span>
-              </Button>
-            </form>
-          ),
-        },
-      ]
-    : []),
+                {/* button submit */}
+                <Button isDisabled={saving} type="submit">
+                  <FloppyDisk />
+                  <span>{saving ? "Guardando..." : "Guardar"}</span>
+                </Button>
+              </form>
+            ),
+          },
+        ]
+      : []),
     {
       id: "posts",
       label: "Posts",
@@ -177,59 +182,58 @@ const TabsAuthors = ({
           <ul className="flex flex-col gap-2">
             {posts &&
               posts.map((u) => (
-                <li
-                  key={u._id}
-                  className="flex items-center justify-between my-2 mx-4 rounded-lg p-1"
-                >
-                  <div className="flex gap-4 items-center">
-                    <Profile
-                      user={u}
-                      src={u?.coverImage}
-                      className="rounded-lg"
-                      size="lg"
-                      isOpen={false}
-                      title={u.title}
-                      alt={u.title}
-                    />
+                <Link key={u._id} to={`/post/${u._id}`}>
+                  <li className="flex items-center justify-between my-2 mx-4 rounded-lg p-1">
+                    <div className="flex gap-4 cursor-pointer items-center">
+                      <Profile
+                        user={u.author}
+                        src={u?.coverImage}
+                        className="rounded-lg"
+                        size="lg"
+                        isOpen={false}
+                        title={u.title}
+                        alt={u.title}
+                      />
 
-                    <div className="flex flex-col">
-                      <Label className="line-clamp-2 text-xl max-w-2xl text-ellipsis">
-                        {u?.title}
-                      </Label>
-                      <div className="text-lg font-light dark:text-gray-200">
-                        {formatDate(u?.createdAt)}
-                      </div>
-                      <div className="flex justify-between mt-2 items-center">
-                        <div className="flex items-center gap-5 text-lg">
-                          <div className="flex gap-2">
-                            <Eye className="size-4 text-gray-500" />
-                            <span className="text-muted text-xs">
-                              {u.views}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <Heart className="size-4 text-gray-500" />
-                            <span className="text-muted text-xs">
-                              {u.likes}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <Comment className="size-4 text-gray-500" />
-                            <span className="text-muted text-xs">
-                              {u.comments}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <NodesRight className="size-4 text-gray-500" />
-                            <span className="text-muted text-xs">
-                              {u.shares}
-                            </span>
+                      <div className="flex flex-col">
+                        <Label className="line-clamp-2 cursor-pointer text-xl max-w-2xl text-ellipsis">
+                          {u?.title}
+                        </Label>
+                        <div className="text-lg font-light dark:text-gray-200">
+                          {formatDate(u?.createdAt)}
+                        </div>
+                        <div className="flex justify-between mt-2 items-center">
+                          <div className="flex items-center gap-5 text-lg">
+                            <div className="flex gap-2">
+                              <Eye className="size-4 text-gray-500" />
+                              <span className="text-muted text-xs">
+                                {u.views}
+                              </span>
+                            </div>
+                            <div className="flex gap-2">
+                              <Heart className="size-4 text-gray-500" />
+                              <span className="text-muted text-xs">
+                                {u.likes}
+                              </span>
+                            </div>
+                            <div className="flex gap-2">
+                              <Comment className="size-4 text-gray-500" />
+                              <span className="text-muted text-xs">
+                                {u.comments}
+                              </span>
+                            </div>
+                            <div className="flex gap-2">
+                              <NodesRight className="size-4 text-gray-500" />
+                              <span className="text-muted text-xs">
+                                {u.shares}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </li>
+                  </li>
+                </Link>
               ))}
           </ul>
         </div>
@@ -237,42 +241,44 @@ const TabsAuthors = ({
     },
     ...(showAbout
       ? [
-    {
-      id: "about",
-      label: "About",
-      content: (
-        <div className="flex flex-col my-4 gap-4">
-          <h1 className="text-4xl font-semibold mb-4">About me</h1>
+          {
+            id: "about",
+            label: "About",
+            content: (
+              <div className="flex flex-col my-4 gap-4">
+                <h1 className="text-4xl font-semibold mb-4">About me</h1>
 
-          {/* <Image
+                {/* <Image
             className="object-cover rounded-2xl h-130 w-full mb-4"
             src="https://static.vecteezy.com/system/resources/previews/075/317/752/non_2x/a-man-sitting-at-a-desk-with-a-map-and-a-computer-photo.jpg"
           /> */}
 
-          <p className="text-justify text-lg">{about}</p>
+                <p className="text-justify text-lg">{about}</p>
 
-          {/* followers following */}
-          <div className="flex items-center gap-2">
-            <div className="flex text-muted items-center text-lg gap-2">
-              <Persons />
-              <span className="">5k Followers</span>
-            </div>
-            <span className="text-muted"> - </span>
-            <div className="flex text-muted items-center text-lg gap-2">
-              <Persons />
-              <span className="">5k Following</span>
-            </div>
-          </div>
-        </div>
-      ),
-    }] : []),
+                {/* followers following */}
+                <div className="flex items-center gap-2">
+                  <div className="flex text-muted items-center text-lg gap-2">
+                    <Persons />
+                    <span className="">5k Followers</span>
+                  </div>
+                  <span className="text-muted"> - </span>
+                  <div className="flex text-muted items-center text-lg gap-2">
+                    <Persons />
+                    <span className="">5k Following</span>
+                  </div>
+                </div>
+              </div>
+            ),
+          },
+        ]
+      : []),
     {
       id: "following",
       label: "Following",
       content: (
         <>
           {following.map((f) => (
-            <div className="flex justify-between my-8">
+            <div key={f._id || f.name} className="flex justify-between my-8">
               <div className="flex items-start gap-5">
                 <Profile
                   user={f}
@@ -300,7 +306,7 @@ const TabsAuthors = ({
       label: "Comments",
       content: (
         <div className="flex flex-col gap-6 my-4">
-          <CommentsProfile comments={comments}/>
+          <CommentsProfile comments={comments} />
         </div>
       ),
     },

@@ -7,7 +7,6 @@ import {
   Comment,
   Eye,
   HeartFill,
-  Hashtag,
 } from "@gravity-ui/icons";
 import { Button, Chip, Separator, Spinner } from "@heroui/react";
 import Profile from "../../components/Profile";
@@ -78,9 +77,8 @@ const PostByTags = () => {
     <>
       <div className="flex max-w-7xl mx-16 px-4 my-2">
         <Chip className="rounded-full px-4 py-2 bg-orange-300 text-white dark:bg-warning-soft dark:text-warning-soft-foreground">
-          <span className="text-lg">Etiqueta:</span>
-          <Hashtag />
-          <Chip.Label className="text-lg">{tagName}</Chip.Label>
+          <span className="text-lg">Etiqueta:</span>          
+          <Chip.Label className="text-lg">#{tagName}</Chip.Label>
         </Chip>
       </div>
       <div className="flex justify-center flex-col  w-full">

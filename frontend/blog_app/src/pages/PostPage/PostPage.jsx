@@ -12,7 +12,6 @@ import {
   Comment,
   EllipsisVertical,
   Eye,
-  Hashtag,
   Heart,
   HeartFill,
   PaperPlane,
@@ -271,9 +270,8 @@ const PostPage = () => {
               {post?.tags.length > 0 &&
                 post.tags.map((postTag) => (
                   <Link key={postTag} to={`/tag/${encodeURIComponent(postTag)}`}>
-                    <Chip className="mx-2 my-1">
-                      <Hashtag />
-                      <Chip.Label>{postTag}</Chip.Label>
+                    <Chip className="mx-2 my-1">                      
+                      <Chip.Label className="text-sm">#{postTag}</Chip.Label>
                     </Chip>
                   </Link>
                 ))}

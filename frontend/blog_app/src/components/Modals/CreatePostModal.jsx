@@ -341,7 +341,7 @@ const CreatePostModal = ({
                           <Select.Popover>
                             <ListBox>
                               {categories.map((cat) => (
-                                <ListBox.Item id={cat._id} textValue={cat.name}>
+                                <ListBox.Item key={cat._id} id={cat._id} textValue={cat.name}>
                                   {cat.name}
                                   <ListBox.ItemIndicator />
                                 </ListBox.Item>
