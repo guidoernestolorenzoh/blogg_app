@@ -1,14 +1,56 @@
 import { create } from "zustand";
 import { useAuthStore } from "./useAuthStore";
+import { usePostStore } from "./usePostStore";
 
 const API_URL = "http://localhost:5000/api";
 
 export const useCommentStore = create((set, get) => ({
   comment: null,
   comments: [],
+  receivedComments: [],
+  authorReceivedComments: [],
   loading: false,
   error: null,
 
+  fetchAuthorReceivedComments: async (authorId) => {
+    set({ loading: true, error: null });
+    try {
+      const res = await fetch(
+        `${API_URL}/comments/author/${authorId}/received`,
+        {
+          method: "GET",
+        },
+      );
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(data.message || "Error al cargar los comentarios");
+      set({ authorReceivedComments: data });
+    } catch (error) {
+      set({ error: error.message });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchReceivedComments: async () => {
+    const token = useAuthStore.getState().token;
+    set({ loading: true, error: null });
+    try {
+      const res = await fetch(`${API_URL}/comments/received`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(data.message || "Error al cargar los comentarios");
+
+      set({ receivedComments: data });
+    } catch (error) {
+      set({ error: error.message });
+    } finally {
+      set({ loading: false });
+    }
+  },
 
   fetchComments: async (postId) => {
     set({ loading: true, error: null });
@@ -28,7 +70,7 @@ export const useCommentStore = create((set, get) => ({
     }
   },
 
-  createComment: async (postId, message) => {
+  createComment: async (postId, message, parentId) => {
     const token = useAuthStore.getState().token;
     try {
       const res = await fetch(`${API_URL}/comments/post/${postId}`, {
@@ -37,15 +79,20 @@ export const useCommentStore = create((set, get) => ({
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, parent: parentId || null }),
       });
 
       const data = await res.json();
       if (!res.ok)
         throw new Error(data.message || "Error al crear el comentario");
 
-      set({ comments: [data.comment, ...get().comments] });
+      if (parentId) {
+        await get().fetchComments(postId);
+      } else {
+        set({ comments: [data.comment, ...get().comments] });
+      }
 
+      await usePostStore.getState().fetchPostById(postId);
       return data.comment;
     } catch (error) {
       set({ error: error.message });
@@ -62,10 +109,26 @@ export const useCommentStore = create((set, get) => ({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Error al dar like");
+
+      const updateComments = (list) =>
+        list.map((c) => {
+          if (c._id === id) {
+            return { ...data, replies: c.replies || [] };
+          }
+          if (c.replies?.length) {
+            return { ...c, replies: updateComments(c.replies) };
+          }
+          return c;
+        });
+
       set({
         comment: data,
-        comments: get().comments.map((p) =>
-          p._id === id ? { ...data, replies: p.replies } : p
+        comments: updateComments(get().comments),
+        receivedComments: get().receivedComments.map((c) =>
+          c._id === id ? data : c,
+        ),
+        authorReceivedComments: get().authorReceivedComments.map((c) =>
+          c._id === id ? data : c,
         ),
       });
       return data;

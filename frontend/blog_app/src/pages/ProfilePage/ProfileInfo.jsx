@@ -12,10 +12,12 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { usePostStore } from "../../store/usePostStore";
 import { useEffect, useRef, useState } from "react";
 import { Button, Chip, Dropdown, Label, toast } from "@heroui/react";
+import { useCommentStore } from "../../store/useCommentStore";
 
 const ProfileInfo = () => {
   const { user } = useAuthStore();
   const { posts, fetchPosts } = usePostStore();
+  const { receivedComments, fetchReceivedComments } = useCommentStore();
   const { loadUser } = useAuthStore();
   const fileInputRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -53,6 +55,7 @@ const ProfileInfo = () => {
 
   useEffect(() => {
     fetchPosts();
+    fetchReceivedComments();
   }, []);
 
   const myPost = posts.filter(
@@ -125,7 +128,7 @@ const ProfileInfo = () => {
       </div>
 
       {/* Tabs My Profile */}
-      <TabsAuthors showPersonalInfo about={user?.bio} posts={myPost} />
+      <TabsAuthors showPersonalInfo about={user?.bio} posts={myPost} comments={receivedComments} />
     </div>
   );
 };

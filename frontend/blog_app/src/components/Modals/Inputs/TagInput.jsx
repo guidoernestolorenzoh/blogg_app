@@ -23,7 +23,7 @@ const TagInput = ({ tags, setTags }) => {
   };
 
   const onRemoveTags = (keys) => {
-    setTags(tags.filter((tag) => !keys.has(tag.id)));
+    setTags(tags.filter((tag) => !keys.has(String(tag.id))));
   };
   return (
     <div className="flex flex-col gap-2">

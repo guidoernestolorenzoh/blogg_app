@@ -315,7 +315,7 @@ const PostPage = () => {
             <Separator className="mt-4" />
             {/* comments */}
             <CommentInput postId={id}/>
-            <Comments comments={comments} user={user}/>
+            <Comments comments={comments} user={user} postId={id}/>
             
             {/* related post */}
             {relatedPosts.length > 0 && (

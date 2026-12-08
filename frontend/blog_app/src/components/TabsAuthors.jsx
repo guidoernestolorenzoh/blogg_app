@@ -1,30 +1,26 @@
 import { useState, useRef, useEffect } from "react";
 import Profile from "./Profile";
-import { commentsData, followers, formatDate, timeAgo } from "../utils";
+import { followers, formatDate } from "../utils";
 import {
-  ArrowUturnCwRight,
   Heart,
   NodesRight,
   Persons,
-  ThumbsUp,
-  ThumbsUpFill,
   Comment,
   Eye,
   FloppyDisk,
-  CircleFill,
 } from "@gravity-ui/icons";
-import { Button, Chip, Label, toast } from "@heroui/react";
+import { Button, Label, toast } from "@heroui/react";
 import Follow from "./Follow";
-import Image from "./Image";
 import Input from "../../src/components/Inputs/Input";
 import { useAuthStore } from "../store/useAuthStore";
 import { profileSchema } from "../schemas/profileSchema";
+import CommentsProfile from "./CommentsProfile";
 
 const TabsAuthors = ({
   posts,
   following = followers,
-  comments = commentsData,
   about,
+  comments,
   showPersonalInfo = false,
   showAbout = false,
 }) => {
@@ -36,6 +32,7 @@ const TabsAuthors = ({
   const [errors, setErrors] = useState({});
   const dropdownRef = useRef(null);
   const { user, loadUser } = useAuthStore();
+  const [prevUserId, setPrevUserId] = useState(null);
 
   const handleChange = (field) => (e) =>
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -88,15 +85,14 @@ const TabsAuthors = ({
     }
   };
 
-  useEffect(() => {
-    if (user) {
-      setForm({
-        name: user.name || "",
-        title: user.title || "",
-        bio: user.bio || "",
-      });
-    }
-  }, [user]);
+  if (showPersonalInfo && user?._id !== prevUserId) {
+    setPrevUserId(user?._id ?? null);
+    setForm({
+      name: user?.name || "",
+      title: user?.title || "",
+      bio: user?.bio || "",
+    });
+  }
 
   const tabs = [
     ...(showPersonalInfo
@@ -304,83 +300,7 @@ const TabsAuthors = ({
       label: "Comments",
       content: (
         <div className="flex flex-col gap-6 my-4">
-          {comments.map((c) => (
-            <div key={c.id} className="flex flex-col gap-2">
-              {/* Header: profile + nombre + fecha */}
-              <div className="flex gap-3 items-center">
-                <Profile
-                  user={c?.user}
-                  src={c.user.avatar}
-                  isOpen={false}
-                  className="cursor-pointer bg-blue-400 text-white"
-                />
-                <span className="text-lg">{c?.user?.name}</span>
-                <span className="text-xl text-green-400">•</span>
-                <span className="text-lg text-gray-500">
-                  {timeAgo(c?.createdAt)}
-                </span>
-              </div>
-
-              {/* Comment */}
-              <p className="text-justify dark:text-gray-300">{c?.text}</p>
-
-              {/* Likes + Reply */}
-              <div className="flex justify-between items-center text-gray-400">
-                <div className="flex gap-4 items-center">
-                  <span>{c?.likes} likes</span>
-                  <div className="flex gap-1 items-center">
-                    <Button variant="ghost" className="text-gray-400">
-                      <ArrowUturnCwRight />
-                      <span>Reply</span>
-                    </Button>
-                  </div>
-                </div>
-
-                <Button variant="ghost">
-                  {c?.isLiked ? (
-                    <>
-                      <ThumbsUpFill className="size-6 text-blue-400 dark:text-blue-500" />
-                      <span className="text-blue-400 dark:text-blue-500">
-                        Liked
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <ThumbsUp className="size-6 text-gray-400" />
-                      <span className="text-gray-400">Like</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              {/* Replies */}
-              {c.replies?.length > 0 && (
-                <div className="ml-12 mt-2 flex flex-col gap-3 border-l-2 border-gray-200 dark:border-gray-700 pl-4">
-                  {c.replies.map((reply) => (
-                    <div key={reply.id} className="flex flex-col gap-1">
-                      <div className="flex gap-2 items-center">
-                        <Profile
-                          user={reply.user}
-                          src={reply.user.avatar}
-                          isOpen={false}
-                          className="cursor-pointer bg-purple-400 text-white"
-                        />
-                        <span className="font-medium text-sm">
-                          {reply.user.name}
-                        </span>
-                        <span className="text-xs text-gray-500">
-                          {timeAgo(reply.createdAt)}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-700 dark:text-gray-300">
-                        {reply.text}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+          <CommentsProfile comments={comments}/>
         </div>
       ),
     },

@@ -7,21 +7,26 @@ import Image from "../../components/Image";
 import { usePostStore } from "../../store/usePostStore";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { useCommentStore } from "../../store/useCommentStore";
 
 const AuthorProfile = () => {
- const {posts, fetchPosts} = usePostStore();
+  const { posts, fetchPosts } = usePostStore();
+  const { authorReceivedComments, fetchAuthorReceivedComments } = useCommentStore();
 
- const { id } = useParams();
- useEffect(() => { fetchPosts(); }, []);
+  const { id } = useParams();
+  useEffect(() => {
+    fetchPosts();
+    fetchAuthorReceivedComments(id);
+  }, [id]);
 
-    const myPost = posts.filter((p) => (p?.author?._id || p?.author) === id);
-    const autor = posts.find((p) => (p?.author?._id || p?.author) === id)?.author;
-    
+  const myPost = posts.filter((p) => (p?.author?._id || p?.author) === id);
+  const autor = posts.find((p) => (p?.author?._id || p?.author) === id)?.author;
+
   return (
     <div className="flex flex-col ml-5">
       {/* Banner */}
       <Image src={Banner} className="h-80 w-full object-cover" alt="Banner" />
-      
+
       <div className="flex justify-between items-center">
         <div className="flex items-start gap-4 px-8 -mt-16">
           <Profile
@@ -34,20 +39,23 @@ const AuthorProfile = () => {
             <div className="flex justify-between items-center">
               <div className="flex gap-2 items-center">
                 <span className="text-3xl font-semibold">{autor?.name}</span>
-                <SealCheck className="size-6 text-blue-500 mt-1"/>
+                <SealCheck className="size-6 text-blue-500 mt-1" />
               </div>
-              
             </div>
-            <span className="text-md font-light text-muted">{autor?.title}</span>
-            <span className="text-md font-light text-muted">{autor?.email}</span>
+            <span className="text-md font-semibold text-muted">
+              {autor?.title}
+            </span>
+            <span className="text-md font-light text-muted">
+              {autor?.email}
+            </span>
           </div>
         </div>
 
-        <Follow className="button-outline-rounded"/>
+        <Follow className="button-outline-rounded" />
       </div>
 
       {/* Tabs Authors */}
-      <TabsAuthors showAbout posts={myPost} about={autor?.bio}/>
+      <TabsAuthors showAbout posts={myPost} about={autor?.bio} comments={authorReceivedComments}/>
     </div>
   );
 };

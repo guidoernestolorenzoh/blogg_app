@@ -65,8 +65,8 @@ const CreatePostModal = ({
       setCategory(post.category?._id || post.category || "");
       setPostData((prev) => ({
         ...prev,
-        tags: (post.tags || []).map((t, i) => ({
-          id: i,
+        tags: (post.tags || []).map((t) => ({
+          id: crypto.randomUUID(),
           name: typeof t === "string" ? t : t.name,
         })),
       }));

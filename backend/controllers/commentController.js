@@ -5,7 +5,22 @@ const createComment = async (req, res) => {
   const { postId } = req.params;
   try {
     const user = req.user._id;
-    const { message } = req.body;
+    const { parent, message } = req.body;
+
+    let parentComment = null;
+    if (parent) {
+      parentComment = await Comment.findById(parent);
+      if (!parentComment) {
+        return res
+          .status(404)
+          .json({ message: "El comentario padre no existe" });
+      }
+      if (parentComment.post.toString() !== postId) {
+        return res
+          .status(400)
+          .json({ message: "Ese comentario es de otro post" });
+      }
+    }
 
     const postExists = await Post.findById(postId);
     if (!postExists)
@@ -18,7 +33,7 @@ const createComment = async (req, res) => {
     }
     const comment = await Comment.create({
       message,
-      parent: null,
+      parent: parent || null,
       post: postId,
       user,
     });
@@ -41,21 +56,69 @@ const createComment = async (req, res) => {
 const getCommentsFromPost = async (req, res) => {
   const { postId } = req.params;
   try {
-    const comments = await Comment.find({ post: postId, parent: null })
+    const all = await Comment.find({ post: postId })
       .populate("user", "name avatar")
+      .sort({ createdAt: 1 })
+      .lean();
+
+    const byId = {};
+    all.forEach((c) => {
+      byId[c._id.toString()] = { ...c, replies: [] };
+    });
+
+    const roots = [];
+    all.forEach((c) => {
+      if (!c.parent) {
+        roots.push(byId[c._id.toString()]);
+      } else if (byId[c.parent.toString()]) {
+        byId[c.parent.toString()].replies.push(byId[c._id.toString()]);
+      }
+    });
+
+    roots.sort((a, b) => b.createdAt - a.createdAt);
+    res.status(200).json(roots);
+  } catch (error) {
+    res.status(500).json({
+      message: "Error al obtener los comentarios",
+      error: error.message,
+    });
+  }
+};
+
+const getMyReceivedComments = async (req, res) => {
+  const authorId = req.user._id;
+  try {
+    const posts = await Post.find({author: authorId}).select("_id");
+    const postIds = posts.map((p)=> p._id);
+
+    const comments = await Comment.find({post: {$in: postIds}})
+      .populate("user", "name avatar")
+      .populate("post", "title slug")
       .sort({ createdAt: -1 })
       .lean();
 
-    const commentsWithReplies = await Promise.all(
-      comments.map(async (c) => {
-        const replies = await Comment.find({ parent: c._id })
-          .populate("user", "name avatar")
-          .sort({ createdAt: 1 });
-        return { ...c, replies };
-      }),
-    );
+    res.status(200).json(comments);
+  } catch (error) {
+    res.status(500).json({
+      message: "Error al obtener los comentarios",
+      error: error.message,
+    });
+  }
+};
 
-    res.status(200).json(commentsWithReplies);
+const getAuthorReceivedComments = async (req, res) => {
+  const {authorId} = req.params;
+  try {
+    const posts = await Post.find({author: authorId}).select("_id");
+    const postIds = posts.map((p)=> p._id);
+
+    const comments = await Comment.find({post: {$in: postIds}})
+      .populate("user", "name avatar")
+      .populate("post", "title slug")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.status(200).json(comments);
   } catch (error) {
     res.status(500).json({
       message: "Error al obtener los comentarios",
@@ -77,12 +140,16 @@ const likeComment = async (req, res) => {
     );
 
     const update = alreadyLiked
-      ? { $pull: { likedBy: userId }}
-      : { $addToSet: { likedBy: userId }};
+      ? { $pull: { likedBy: userId } }
+      : { $addToSet: { likedBy: userId } };
 
-    const updated = await Comment.findByIdAndUpdate(req.params.commentId, update, {
-      new: true,
-    })
+    const updated = await Comment.findByIdAndUpdate(
+      req.params.commentId,
+      update,
+      {
+        new: true,
+      },
+    )
       .populate("user", "name avatar")
       .populate("post", "title slug");
     res.status(200).json(updated);
@@ -100,4 +167,6 @@ module.exports = {
   createComment,
   getCommentsFromPost,
   likeComment,
+  getMyReceivedComments,
+  getAuthorReceivedComments
 };
