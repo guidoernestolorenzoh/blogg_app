@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Comment = require("../models/Comment");
 const Post = require("../models/Post");
 
@@ -88,10 +89,10 @@ const getCommentsFromPost = async (req, res) => {
 const getMyReceivedComments = async (req, res) => {
   const authorId = req.user._id;
   try {
-    const posts = await Post.find({author: authorId}).select("_id");
-    const postIds = posts.map((p)=> p._id);
+    const posts = await Post.find({ author: authorId }).select("_id");
+    const postIds = posts.map((p) => p._id);
 
-    const comments = await Comment.find({post: {$in: postIds}})
+    const comments = await Comment.find({ post: { $in: postIds } })
       .populate("user", "name avatar")
       .populate("post", "title slug")
       .sort({ createdAt: -1 })
@@ -106,13 +107,119 @@ const getMyReceivedComments = async (req, res) => {
   }
 };
 
-const getAuthorReceivedComments = async (req, res) => {
-  const {authorId} = req.params;
+const updateComment = async (req, res) => {
   try {
-    const posts = await Post.find({author: authorId}).select("_id");
-    const postIds = posts.map((p)=> p._id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.commentId)) {
+      return res.status(404).json({ message: "Comentario no encontrado" });
+    }
 
-    const comments = await Comment.find({post: {$in: postIds}})
+    const { message } = req.body;
+
+    if (!message || !message.trim()) {
+      return res.status(400).json({ message: "Por favor, escriba un mensaje" });
+    }
+
+    const comment = await Comment.findById(req.params.commentId);
+    if (!comment)
+      return res.status(404).json({ message: "Comentario no encontrado" });
+
+    if (
+      comment.user.toString() !== req.user._id.toString() &&
+      req.user.role !== "admin"
+    ) {
+      return res
+        .status(403)
+        .json({ message: "No tienes permiso para editar este comentario" });
+    }
+
+    const updateData = {
+      message: message.trim(),
+    };
+
+    const updated = await Comment.findByIdAndUpdate(
+      req.params.commentId,
+      updateData,
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
+
+    await updated.populate("user", "name avatar bio title email");
+    await updated.populate("post", "title");
+
+    res.status(200).json({
+      message: "Comment actualizado satisfactoriamente!",
+      comment: updated,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Error al actualizar el comentario",
+      error: error.message,
+    });
+  }
+};
+
+const deleteComment = async (req, res) => {
+  try {
+    const existing = await Comment.findById(req.params.commentId);
+    if (!existing)
+      return res.status(404).json({ message: "Comment no encontrado" });
+    if (
+      existing.user.toString() !== req.user._id.toString() &&
+      req.user.role !== "admin"
+    ) {
+      return res
+        .status(403)
+        .json({ message: "No tienes permiso para eliminar este comentario" });
+    }
+
+    // Buscar todos los comentarios de ese post
+    const all = await Comment.find({ post: existing.post })
+      .select("_id parent")
+      .lean();
+
+    // Armar el árbol de hijos
+    const children = {};
+    all.forEach((c) => {
+      const parentId = c.parent?.toString();
+      if (parentId) {
+        children[parentId] = children[parentId] || [];
+        children[parentId].push(c._id.toString());
+      }
+    });
+
+    // Recorrer desde el padre y juntar todos los ids
+    const idsToDelete = [req.params.commentId];
+    for (let i = 0; i < idsToDelete.length; i++) {
+      const childIds = children[idsToDelete[i]] || [];
+      idsToDelete.push(...childIds);
+    }
+
+    await Comment.deleteMany({ _id: { $in: idsToDelete } });
+    await Post.findByIdAndUpdate(existing.post, {
+      $inc: { comments: -idsToDelete.length },
+    });
+    res
+      .status(200)
+      .json({ message: "Comentario eliminado satisfactoriamente" });
+  } catch (error) {
+    if (error.name === "CastError") {
+      return res.status(404).json({ message: "Comment no encontrado" });
+    }
+    res
+      .status(500)
+      .json({ message: "Error al eliminar el comment", error: error.message });
+  }
+};
+
+const getAuthorReceivedComments = async (req, res) => {
+  const { authorId } = req.params;
+  try {
+    const posts = await Post.find({ author: authorId }).select("_id");
+    const postIds = posts.map((p) => p._id);
+
+    const comments = await Comment.find({ post: { $in: postIds } })
       .populate("user", "name avatar")
       .populate("post", "title slug")
       .sort({ createdAt: -1 })
@@ -168,5 +275,7 @@ module.exports = {
   getCommentsFromPost,
   likeComment,
   getMyReceivedComments,
-  getAuthorReceivedComments
+  getAuthorReceivedComments,
+  updateComment,
+  deleteComment,
 };

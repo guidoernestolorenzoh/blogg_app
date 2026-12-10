@@ -1,7 +1,7 @@
 import { AlertDialog, Button } from "@heroui/react"
 
 
-const DeleteDialog = ({isOpen, onOpenChange, post, onConfirm}) => {
+const DeleteDialog = ({isOpen, onOpenChange, title, message, onConfirm}) => {
   return (
     <AlertDialog isOpen={isOpen} onOpenChange={onOpenChange}>      
       <AlertDialog.Backdrop>
@@ -10,11 +10,11 @@ const DeleteDialog = ({isOpen, onOpenChange, post, onConfirm}) => {
             <AlertDialog.CloseTrigger />
             <AlertDialog.Header>
               <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>Delete post permanently?</AlertDialog.Heading>
+              <AlertDialog.Heading>Delete {message} permanently?</AlertDialog.Heading>
             </AlertDialog.Header>
             <AlertDialog.Body>
               <p>
-                This will permanently delete <strong>{post?.title}</strong> and all of its
+                This will permanently delete <strong>{title}</strong> and all of its
                 data. This action cannot be undone.
               </p>
             </AlertDialog.Body>
@@ -23,7 +23,7 @@ const DeleteDialog = ({isOpen, onOpenChange, post, onConfirm}) => {
                 Cancel
               </Button>
               <Button onPress={onConfirm} variant="danger">
-                Delete Post
+                Delete {message}
               </Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

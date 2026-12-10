@@ -137,4 +137,94 @@ export const useCommentStore = create((set, get) => ({
       throw error;
     }
   },
+
+  updateComment: async (id, commentData) => {
+    const token = useAuthStore.getState().token;
+
+    try {
+      const res = await fetch(`${API_URL}/comments/${id}`, {
+        method: "PUT",
+        headers: { 
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message: commentData.message }),
+      });
+
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(data.message || "Error al actualizar el comentario");
+
+      const updateComments = (list) =>
+        list.map((c) => {
+          if (c._id === id) {
+            return { ...data.comment, replies: c.replies || [] };
+          }
+          if (c.replies?.length) {
+            return { ...c, replies: updateComments(c.replies) };
+          }
+          return c;
+        });
+      
+      set({
+        comment: data.comment,
+        comments: updateComments(get().comments),
+        receivedComments: get().receivedComments.map((c) =>
+          c._id === id ? data.comment : c,
+        ),
+        authorReceivedComments: get().authorReceivedComments.map((c) =>
+          c._id === id ? data.comment : c,
+        ),
+      });
+      return data.comment;
+    } catch (error) {
+      set({ error: error.message });
+      throw error;
+    }
+  },
+
+  deleteComment: async (id, postId) => {
+    const token = useAuthStore.getState().token;
+    try {
+      const res = await fetch(`${API_URL}/comments/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Error al eliminar");
+      const removeComments = (list) =>
+        list
+          .filter((c) => c._id !== id)
+          .map((c) => ({ ...c, replies: removeComments(c.replies || []) }));
+  
+      const removeFromFlat = (list) => {
+        const children = {};
+        list.forEach((c) => {
+          const parentId = c.parent?.toString();
+          if (parentId) {
+            children[parentId] = children[parentId] || [];
+            children[parentId].push(c._id.toString());
+          }
+        });
+        const idsToDelete = [id];
+        for (let i = 0; i < idsToDelete.length; i++) {
+          idsToDelete.push(...(children[idsToDelete[i]] || []));
+        }
+        return list.filter((c) => !idsToDelete.includes(c._id.toString()));
+      };
+  
+      set({
+        comment: get().comment?._id === id ? null : get().comment,
+        comments: removeComments(get().comments),
+        receivedComments: removeFromFlat(get().receivedComments),
+        authorReceivedComments: removeFromFlat(get().authorReceivedComments),
+      });
+  
+      await usePostStore.getState().fetchPostById(postId);
+      return data;
+    } catch (error) {
+      set({ error: error.message });
+      throw error;
+    }
+  },
 }));

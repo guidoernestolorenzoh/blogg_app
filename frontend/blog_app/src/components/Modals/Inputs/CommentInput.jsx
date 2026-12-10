@@ -12,9 +12,10 @@ import { useCommentStore } from "../../../store/useCommentStore";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { useNavigate } from "react-router-dom";
 
-const CommentInput = ({ postId, parentId, onSubmitted }) => {
-  const { createComment } = useCommentStore();
-  const [message, setMessage] = useState("");
+const CommentInput = ({ postId, parentId, onSubmitted, commentId, initialMessage }) => {
+  const isEditing = Boolean(commentId);
+  const { createComment, updateComment } = useCommentStore();
+  const [message, setMessage] = useState(initialMessage || "");
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -28,19 +29,31 @@ const CommentInput = ({ postId, parentId, onSubmitted }) => {
     }
 
     try {
-      const promise = createComment(postId, message, parentId);
-      toast.promise(promise, {
-        loading: "Creating comment...",
-        success: "Comment created successfully",
-        error: (err) => err.message,
-      });
-      await promise;
-      setMessage("");
-      onSubmitted?.();
-    } catch (error) {
-      console.error(error);
-    }
-  };
+      if (isEditing) {
+        const promise = updateComment(commentId, {message});
+        toast.promise(promise, {
+          loading: "Updating comment...",
+          success: "Comment updated successfully",
+          error: (err) => err.message,
+        });
+        await promise;
+        setMessage("");
+        onSubmitted?.();
+      } else {
+        const promise = createComment(postId, message, parentId);
+        toast.promise(promise, {
+          loading: "Creating comment...",
+          success: "Comment created successfully",
+          error: (err) => err.message,
+        });
+        await promise;
+        setMessage("");
+        onSubmitted?.();      
+    } 
+  } catch (error) {
+    console.error(error);
+  } 
+}
 
   return (
     <form onSubmit={handleSubmit}>
@@ -90,6 +103,6 @@ const CommentInput = ({ postId, parentId, onSubmitted }) => {
       </TextField>
     </form>
   );
-};
+}
 
 export default CommentInput;

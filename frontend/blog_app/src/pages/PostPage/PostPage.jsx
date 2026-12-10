@@ -236,7 +236,8 @@ const PostPage = () => {
             <DeleteDialog
               isOpen={isDeleteOpen}
               onOpenChange={setIsDeleteOpen}
-              post={post}
+              message="Post"
+              title={post?.title}
               onConfirm={handleDelete}
             />
           </div>
