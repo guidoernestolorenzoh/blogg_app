@@ -105,9 +105,48 @@ const uploadAvatar = async (req, res) => {
   }
 };
 
+const toggleFollow = async (req, res) => {
+  try {
+    const targetId = req.params.id;
+    const myId = req.user._id;
+
+    if (targetId.toString() === myId.toString()) {
+      return res.status(400).json({ message: "No puedes seguirte a ti mismo" });
+    }
+
+    const target = await User.findById(targetId);
+    if (!target) {
+      return res.status(404).json({ message: "Usuario no encontrado" });
+    }
+
+    const alreadyFollowing = target.followers.some(
+      (id) => id.toString() === myId.toString(),
+    );
+
+    const update = alreadyFollowing
+      ? { $pull: { followers: myId } }
+      : { $addToSet: { followers: myId } };
+
+    const myUpdate = alreadyFollowing
+      ? { $pull: { following: targetId } }
+      : { $addToSet: { following: targetId } };
+
+    await User.findByIdAndUpdate(targetId, update);
+    await User.findByIdAndUpdate(myId, myUpdate);
+
+    res.status(200).json({
+      isFollowing: !alreadyFollowing,
+      followersCount: alreadyFollowing
+        ? target.followers.length - 1
+        : target.followers.length + 1,
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Error al seguir al usuario", error: error.message });
+  }
+};
 
 const getMe = async (req, res) => {
     res.json(req.user);
 }
 
-module.exports = {register, login, uploadAvatar, getMe, updateProfile };
+module.exports = {register, login, uploadAvatar, getMe, updateProfile, toggleFollow };

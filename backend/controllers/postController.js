@@ -181,7 +181,7 @@ const getPosts = async (req, res) => {
   try {
     if (!req.query.page || !req.query.limit) {
       const posts = await Post.find(filter)
-        .populate("author", "name avatar bio title email")
+        .populate("author", "name avatar bio title email followers")
         .populate("category", "name slug")
         .sort({ createdAt: -1 });
       return res.status(200).json(posts);
@@ -196,7 +196,7 @@ const getPosts = async (req, res) => {
     const hasMore = page < totalPages;
 
     const posts = await Post.find(filter)
-      .populate("author", "name avatar bio title email")
+      .populate("author", "name avatar bio title email followers")
       .populate("category", "name slug")
       .sort({ createdAt: -1 })
       .skip(skip)

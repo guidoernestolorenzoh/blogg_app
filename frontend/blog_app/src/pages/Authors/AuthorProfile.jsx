@@ -51,7 +51,7 @@ const AuthorProfile = () => {
           </div>
         </div>
 
-        <Follow className="button-outline-rounded" />
+        <Follow authorId={autor?._id} className="button-outline-rounded" />
       </div>
 
       {/* Tabs Authors */}

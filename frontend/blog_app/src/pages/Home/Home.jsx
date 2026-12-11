@@ -17,7 +17,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import ShareMenu from "../../components/ShareMenu";
 
 const Home = () => {
-  const { post, posts, fetchPosts, loading, likePost } = usePostStore();
+  const { posts, fetchPosts, loading, likePost } = usePostStore();
   const { token, user } = useAuthStore();
   const [likingId, setLikingId] = useState(null);
   const navigate = useNavigate();
@@ -80,7 +80,7 @@ const Home = () => {
               </div>
 
               {user && p?.author?._id?.toString() !== user._id?.toString() && (
-                <Follow />
+                <Follow authorId={p?.author?._id}/>
               )}
 
             </div>
@@ -126,7 +126,7 @@ const Home = () => {
                     <Button variant="ghost">
                       <Comment className="size-6 text-gray-500" />
                     </Button>
-                    <ShareMenu post={post} />
+                    <ShareMenu post={p} />
                   </div>
                   <div className="flex items-center text-gray-400 gap-2">
                     <span>{p?.views} views</span>

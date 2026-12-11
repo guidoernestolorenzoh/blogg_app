@@ -11,9 +11,12 @@ import { usePostStore } from "../../store/usePostStore";
 import { useEffect } from "react";
 import Image from "../../components/Image";
 import { Link } from "react-router-dom";
+import Follow from "../../components/Follow";
+import { useAuthStore } from "../../store/useAuthStore";
 
 const Authors = () => {
   const { posts, loading, fetchPosts } = usePostStore();
+  const { user } = useAuthStore();
   const autores = [
     ...new Map(
       posts.filter((p) => p.author).map((p) => [p.author._id, p.author]),
@@ -54,6 +57,7 @@ const Authors = () => {
               (p) => p.author?._id === author._id,
             );
             const numPosts = postsDelAutor.length;
+            const totalFollowers = author.followers?.length || 0;
             const totalLikes = postsDelAutor.reduce(
               (acc, p) => acc + (p.likes || 0),
               0,
@@ -63,7 +67,10 @@ const Authors = () => {
               0,
             );
             return (
-              <Card key={author._id} className="shadow-lg p-0 h-full flex flex-col">
+              <Card
+                key={author._id}
+                className="shadow-lg p-0 h-full flex flex-col"
+              >
                 <div className="flex items-center flex-col flex-1 my-4 rounded-lg px-4">
                   {author?.avatar ? (
                     <Image
@@ -91,10 +98,17 @@ const Authors = () => {
                     <div className="flex gap-2 mb-3">
                       {/* Follow */}
                       <div className="flex gap-3 cursor-pointer text-sm text-green-500 dark:text-green-300">
-                        <Button className="flex" variant="secondary">
-                          <Persons />
-                          <span>Follow</span>
-                        </Button>
+                        <div className="flex items-center">
+                          {user &&
+                            author?._id?.toString() !==
+                              user._id?.toString() && (
+                              <Follow
+                                icon={<Persons />}
+                                className="bg-transparent text-blue-500 border-2 border-blue-500"
+                                authorId={author?._id}
+                              />
+                            )}
+                        </div>
                       </div>
 
                       {/* View Profile */}
@@ -102,10 +116,7 @@ const Authors = () => {
                         to={`/author/${author._id}`}
                         className="w-full cursor-pointer text-sm text-green-500 dark:text-green-300"
                       >
-                        <Button
-                          className="flex flex-wrap gap-3"
-                          variant="secondary"
-                        >
+                        <Button className="flex bg-transparent text-blue-500 border-2 border-blue-500 flex-wrap gap-3">
                           <Eye />
                           <span>View Profile</span>
                         </Button>
@@ -128,7 +139,7 @@ const Authors = () => {
                           >
                             <Persons className="size-5 text-gray-500" />
                           </Button>
-                          <span className="text-sm text-muted"></span>
+                          <span className="text-sm text-muted">{totalFollowers}</span>
                         </div>
                         <div className="flex items-center">
                           <Button
@@ -176,4 +187,3 @@ const Authors = () => {
 };
 
 export default Authors;
-

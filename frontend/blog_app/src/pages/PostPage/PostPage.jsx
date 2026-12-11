@@ -144,6 +144,7 @@ const PostPage = () => {
     .split(/\n+/)
     .map((p) => p.trim())
     .filter(Boolean);
+    
   return (
     <>
       <div className="flex flex-col max-w-5xl mx-auto px-4">
@@ -167,7 +168,7 @@ const PostPage = () => {
 
           <div className="items-center flex gap-2">
             {user && post.author?._id?.toString() !== user._id?.toString() && (
-              <Follow />
+              <Follow authorId={post?.author?._id} />
             )}
 
             {post.status === "draft" && (

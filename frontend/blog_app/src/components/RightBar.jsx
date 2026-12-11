@@ -1,16 +1,7 @@
 import Search from "./Search";
 import { useTheme } from "../store/useThemeStore";
+import { Description, Label, Separator, Tooltip, Chip } from "@heroui/react";
 import {
-  Description,
-  Label,
-  Separator,
-  Button,
-  Tooltip,
-  Chip,
-} from "@heroui/react";
-import {
-  CircleMinusFill,
-  CirclePlus,
   Heart,
   Comment,
   NodesRight,
@@ -21,9 +12,12 @@ import Profile from "./Profile";
 import { usePostStore } from "../store/usePostStore";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useAuthStore } from "../store/useAuthStore";
+import Follow from "./Follow";
 
 const RightBar = () => {
   const { theme } = useTheme();
+  const { user } = useAuthStore();
   const { sidebarPosts, fetchSidebarPosts } = usePostStore();
 
   useEffect(() => {
@@ -45,23 +39,15 @@ const RightBar = () => {
 
   const categorias = [
     ...new Map(
-      sidebarPosts.filter((p) => p.category).map((p) => [p.category._id, p.category]),
+      sidebarPosts
+        .filter((p) => p.category)
+        .map((p) => [p.category._id, p.category]),
     ).values(),
   ];
 
   const blogsOrdenados = [...sidebarPosts]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 4);
-
-  if (!sidebarPosts.length === 0)
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex items-center justify-center gap-2">
-          <CircleMinusFill />
-          <span>No hay posts para mostrar</span>
-        </div>
-      </div>
-    );
 
   return (
     <aside className="h-full w-96 bg-white shrink-0 text-black shadow-md flex flex-col px-6 pt-6 z-30 dark:bg-[#121212] border-l border-gray-100 overflow-y-auto min-h-0 dark:border-gray-800">
@@ -101,19 +87,26 @@ const RightBar = () => {
                   <Description className="line-clamp-2">{f.bio}</Description>
                 </div>
 
-                <Tooltip delay={0}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="text-gray-800 cursor-pointer dark:text-gray-200"
-                  >
-                    <CirclePlus className="size-6" />
-                  </Button>
-                  <Tooltip.Content showArrow>
-                    <Tooltip.Arrow />
-                    <p className="m-1">Follow</p>
-                  </Tooltip.Content>
-                </Tooltip>
+                {user && f?._id?.toString() !== user._id?.toString() && (
+                  <Tooltip delay={0}>
+                    <Follow
+                      className="text-gray-800 px-2 cursor-pointer dark:text-gray-200"
+                      authorId={f?._id}
+                      variant="ghost"
+                    />
+
+                    <Tooltip.Content showArrow>
+                      <Tooltip.Arrow />
+                      <p className="m-1">
+                        {user?.following?.some(
+                          (id) => id.toString() === f?._id?.toString(),
+                        )
+                          ? "Following"
+                          : "Follow"}
+                      </p>
+                    </Tooltip.Content>
+                  </Tooltip>
+                )}
               </div>
             </li>
           ))}
@@ -212,13 +205,9 @@ const RightBar = () => {
         <div className="flex flex-wrap items-center gap-3 mb-10">
           {categorias.map((p) => (
             <Link key={p._id} to={`/category/${p.slug}`}>
-              <Chip                
-                variant="primary"
-                size="lg"
-                className="cursor-pointer"
-              >
+              <Chip variant="primary" size="lg" className="cursor-pointer">
                 <Chip.Label>{p.name}</Chip.Label>
-              </Chip>            
+              </Chip>
             </Link>
           ))}
         </div>

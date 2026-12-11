@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { usePostStore } from "./usePostStore";
 
 const API_URL = "http://localhost:5000/api";
 
@@ -41,8 +42,8 @@ export const useAuthStore = create((set, get) => ({
   loadUser: async () => {
     const token = get().token;
     if (!token) {
-        set({ loading: false });
-        return;
+      set({ loading: false });
+      return;
     }
     set({ loading: true });
 
@@ -59,6 +60,59 @@ export const useAuthStore = create((set, get) => ({
       set({ user: data });
     } finally {
       set({ loading: false });
+    }
+  },
+
+  toggleFollow: async (authorId) => {
+    const token = useAuthStore.getState().token;
+    try {
+      const res = await fetch(`${API_URL}/auth/${authorId}/follow`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(data.message || "Error al dar seguir al author");
+
+      const user = get().user;
+      const following = user?.following || [];
+      const id = authorId.toString();
+
+      set({
+        user: user
+        ? {
+          ...user,
+          following: data.isFollowing
+            ? [...following, id]
+            : following.filter((f) => f.toString() !== id),
+        }
+      : user,
+      });
+
+      const updateAuthor = (p) => {
+        if (p.author?._id?.toString() !== id) return p;
+        const followers = p.author.followers || [];
+        return {
+          ...p,
+          author: {
+            ...p.author,
+            followers: data.isFollowing
+              ? [...followers, user._id]
+              : followers.filter((f) => f.toString() !== user._id.toString()),
+          },
+        };
+      };
+      
+      const postStore = usePostStore.getState();
+      usePostStore.setState({
+        posts: postStore.posts.map(updateAuthor),
+        sidebarPosts: postStore.sidebarPosts.map(updateAuthor),
+        post: postStore.post ? updateAuthor(postStore.post) : postStore.post,
+      });
+      return data;
+    } catch (error) {
+      set({ error: error.message });
+      throw error;
     }
   },
 }));
