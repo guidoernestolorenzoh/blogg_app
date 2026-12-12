@@ -54,12 +54,20 @@ export const useAuthStore = create((set, get) => ({
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = await res.json();
-      if (!res.ok) {
+
+      if (res.status === 401) {        
         get().logout();
         return;
       }
+
+      if (!res.ok) {
+        console.error("Error al cargar el usuario", res.status);
+        return;
+      }
+      const data = await res.json();      
       set({ user: data });
+    } catch (error) {
+      console.error("No se pudo conectar con el servidor", error);
     } finally {
       set({ loading: false });
     }
