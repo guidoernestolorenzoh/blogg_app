@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import Logo from "../assets/logo.png";
 import LogoThemeDark from "../assets/logo_oscuro.png";
 import { Bell, Moon, Sun, PencilToSquare } from "@gravity-ui/icons";
@@ -26,16 +26,11 @@ const icons = {
   },
 };
 
-const ACTIVE_COLOR =
-  "after:content-[''] after:block after:h-0.5 after:bg-blue-400 after:w-full after:mt-1";
-
 const Navbar = () => {
   const [language, setLanguage] = useState("es");
-  //const [search, setSearch] = useState("");
 
   const { theme, toggleDarkMode } = useTheme();
   const { user, loading } = useAuthStore();
-  const [active, setActive] = useState(null);
 
   return (
     <nav
@@ -83,19 +78,23 @@ const Navbar = () => {
             theme === "dark" ? "text-gray-300" : "text-gray-600"
           }`}
         >
-          {NAVBARITEMS.map((item, index) => {
-            const isActive = active === index;
+          {NAVBARITEMS.map((item) => {
             return (
-              <Link
+              <NavLink
                 key={item.label}
-                className={`relative after:absolute after:left-1/2 after:bottom-0 after:h-0.5 after:w-0 after:bg-blue-400 after:transition-all after:duration-300 after:-translate-x-1/2 hover:after:w-full ${
-                  theme === "dark" ? "text-gray-300" : "text-gray-600"
-                } ${isActive ? ACTIVE_COLOR : "text-foreground"}`}
-                onClick={() => setActive(index)}
                 to={item.path}
+                className={({ isActive }) =>
+                  `relative pb-1 after:absolute after:left-0 after:bottom-0 after:h-0.5 after:bg-blue-400 after:transition-all after:duration-300 ${
+                    isActive
+                      ? "after:w-full text-blue-500 dark:text-blue-400"
+                      : `after:w-0 hover:after:w-full ${
+                          theme === "dark" ? "text-gray-300" : "text-gray-600"
+                        }`
+                  }`
+                }
               >
                 {item.label}
-              </Link>
+              </NavLink>
             );
           })}
         </div>
