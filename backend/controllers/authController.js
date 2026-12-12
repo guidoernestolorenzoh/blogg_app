@@ -163,7 +163,6 @@ const getAuthorProfile = async (req, res) => {
   }  
 }
 
-
 const getMe = async (req, res) => {
     res.json(req.user);
 }

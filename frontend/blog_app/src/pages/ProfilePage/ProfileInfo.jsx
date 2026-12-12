@@ -13,12 +13,13 @@ import { usePostStore } from "../../store/usePostStore";
 import { useEffect, useRef, useState } from "react";
 import { Button, Chip, Dropdown, Label, toast } from "@heroui/react";
 import { useCommentStore } from "../../store/useCommentStore";
+import { useParams } from "react-router-dom";
 
 const ProfileInfo = () => {
   const { user } = useAuthStore();
   const { posts, fetchPosts } = usePostStore();
   const { receivedComments, fetchReceivedComments } = useCommentStore();
-  const { loadUser } = useAuthStore();
+  const { authorProfile, fetchAuthorProfile, loadUser } = useAuthStore();
   const fileInputRef = useRef(null);
   const [open, setOpen] = useState(false);
 
@@ -53,10 +54,19 @@ const ProfileInfo = () => {
     return data;
   };
 
+  const { id } = useParams();
   useEffect(() => {
     fetchPosts();
     fetchReceivedComments();
-  }, []);
+    fetchAuthorProfile(id);
+  }, [id]);
+
+  const authorFromStore =
+    authorProfile?._id?.toString() === id ? authorProfile : null;
+
+  const me =
+    authorFromStore ||
+    posts.find((p) => (p?.author?._id || p?.author) === id)?.author;
 
   const myPost = posts.filter(
     (p) => (p?.author?._id || p?.author) === user?._id,
@@ -71,8 +81,8 @@ const ProfileInfo = () => {
         <div className="flex items-start relative gap-4 px-8 -mt-16">
           <div className="relative">
             <Profile
-              user={user}
-              src={user?.avatar}
+              user={me}
+              src={me?.avatar}
               isOpen={false}
               className="w-32 h-32 ring-4 text-5xl object-cover ring-white rounded-full shrink-0"
             />
@@ -93,12 +103,12 @@ const ProfileInfo = () => {
           <div className="flex flex-col pt-16 mt-2">
             <div className="flex justify-between items-center">
               <div className="flex gap-2 items-center">
-                <span className="text-3xl font-semibold">{user?.name}</span>
+                <span className="text-3xl font-semibold">{me?.name}</span>
                 <SealCheck className="size-6 text-blue-500 mt-1" />
               </div>
             </div>
-            <span className="text-md font-light text-muted">{user?.title}</span>
-            <span className="text-md font-light text-muted">{user?.email}</span>
+            <span className="text-md font-light text-muted">{me?.title}</span>
+            <span className="text-md font-light text-muted">{me?.email}</span>
           </div>
         </div>
 
@@ -109,7 +119,7 @@ const ProfileInfo = () => {
           >
             <CircleFill width={6} className="animate-ping" />
             <Chip.Label className="text-sm capitalize">
-              {user?.role || ""}
+              {me?.role || ""}
             </Chip.Label>
           </Chip>
           <Dropdown isOpen={open} onOpenChange={setOpen}>
@@ -128,7 +138,13 @@ const ProfileInfo = () => {
       </div>
 
       {/* Tabs My Profile */}
-      <TabsAuthors showPersonalInfo about={user?.bio} posts={myPost} comments={receivedComments} />
+      <TabsAuthors
+        showPersonalInfo
+        about={me?.bio}
+        posts={myPost}
+        comments={receivedComments}
+        author={authorFromStore}
+      />
     </div>
   );
 };

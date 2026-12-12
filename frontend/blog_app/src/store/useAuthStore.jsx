@@ -115,6 +115,7 @@ export const useAuthStore = create((set, get) => ({
       if (get().authorProfile) {
         await get().fetchAuthorProfile(get().authorProfile._id);
       }
+
       return data;
     } catch (error) {
       set({ error: error.message });
@@ -129,4 +130,5 @@ export const useAuthStore = create((set, get) => ({
     set({ authorProfile: data });
     return data;
   },
+  
 }));
