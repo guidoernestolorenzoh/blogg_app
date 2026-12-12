@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import Profile from "./Profile";
-import { followers, formatDate } from "../utils";
+import { formatDate } from "../utils";
 import {
   Heart,
   NodesRight,
@@ -19,8 +19,8 @@ import { Link } from "react-router-dom";
 
 const TabsAuthors = ({
   posts,
-  following = followers,
   about,
+  author,
   comments,
   showPersonalInfo = false,
   showAbout = false,
@@ -37,6 +37,9 @@ const TabsAuthors = ({
   const dropdownRef = useRef(null);
   const { user, loadUser } = useAuthStore();
   const [prevUserId, setPrevUserId] = useState(null);
+
+  const totalFollowers = author?.followers?.length || 0;
+  const totalFollowing = author?.following?.length || 0;
 
   const handleChange = (field) => (e) =>
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -259,12 +262,14 @@ const TabsAuthors = ({
                 <div className="flex items-center gap-2">
                   <div className="flex text-muted items-center text-lg gap-2">
                     <Persons />
-                    <span className="">5k Followers</span>
+                    <span className="">{totalFollowers}</span>
+                    <span className="">Followers</span>
                   </div>
                   <span className="text-muted"> - </span>
                   <div className="flex text-muted items-center text-lg gap-2">
                     <Persons />
-                    <span className="">5k Following</span>
+                    <span className="">{totalFollowing}</span>
+                    <span className="">Following</span>
                   </div>
                 </div>
               </div>
@@ -277,25 +282,27 @@ const TabsAuthors = ({
       label: "Following",
       content: (
         <>
-          {following.map((f) => (
-            <div key={f._id || f.name} className="flex justify-between my-8">
+          {(author?.following || []).map((f) => (
+            <div key={f._id} className="flex justify-between my-8">
               <div className="flex items-start gap-5">
                 <Profile
                   user={f}
-                  src={f.imageProfile}
+                  src={f.avatar}
                   isOpen={false}
                   className="cursor-pointer rounded-full h-12 w-12 bg-blue-400 text-white"
                 />
                 <div className="flex flex-col gap-1 max-w-4xl">
                   <div className="text-xl font-semibold">{f.name}</div>
                   <div className="text-muted dark:text-gray-400">
-                    <p className="text-justify">{f.description}</p>
+                    <p className="text-justify">{f.bio}</p>
                   </div>
                 </div>
               </div>
 
               {/* follow */}
-              <Follow className="button-outline-rounded" />
+              {user && f._id?.toString() !== user._id?.toString() && (
+                <Follow authorId={f._id} className="button-outline-rounded" />
+              )}
             </div>
           ))}
         </>

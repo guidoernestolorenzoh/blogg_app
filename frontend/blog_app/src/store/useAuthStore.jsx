@@ -9,6 +9,8 @@ export const useAuthStore = create((set, get) => ({
   token: savedToken,
   loading: !!savedToken,
   user: null,
+  authorProfile: null,
+
   register: async (name, email, password) => {
     const res = await fetch(`${API_URL}/auth/register`, {
       method: "POST",
@@ -109,10 +111,22 @@ export const useAuthStore = create((set, get) => ({
         sidebarPosts: postStore.sidebarPosts.map(updateAuthor),
         post: postStore.post ? updateAuthor(postStore.post) : postStore.post,
       });
+
+      if (get().authorProfile) {
+        await get().fetchAuthorProfile(get().authorProfile._id);
+      }
       return data;
     } catch (error) {
       set({ error: error.message });
       throw error;
     }
+  },
+
+  fetchAuthorProfile: async (id) => {
+    const res = await fetch(`${API_URL}/auth/author/${id}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Error al obtener el autor");
+    set({ authorProfile: data });
+    return data;
   },
 }));

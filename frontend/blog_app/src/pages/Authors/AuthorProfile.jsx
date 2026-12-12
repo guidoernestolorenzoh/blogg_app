@@ -1,3 +1,4 @@
+import { useAuthStore } from "../../store/useAuthStore";
 import { SealCheck } from "@gravity-ui/icons";
 import Banner from "../../assets/banner_author_profile.png";
 import Profile from "../../components/Profile";
@@ -11,16 +12,26 @@ import { useCommentStore } from "../../store/useCommentStore";
 
 const AuthorProfile = () => {
   const { posts, fetchPosts } = usePostStore();
-  const { authorReceivedComments, fetchAuthorReceivedComments } = useCommentStore();
+  const { authorReceivedComments, fetchAuthorReceivedComments } =
+    useCommentStore();
+
+  const { user, authorProfile, fetchAuthorProfile } = useAuthStore();
 
   const { id } = useParams();
   useEffect(() => {
     fetchPosts();
     fetchAuthorReceivedComments(id);
+    fetchAuthorProfile(id);
   }, [id]);
 
+  const authorFromStore =
+    authorProfile?._id?.toString() === id ? authorProfile : null;
+
+  const autor =
+    authorFromStore ||
+    posts.find((p) => (p?.author?._id || p?.author) === id)?.author;
+
   const myPost = posts.filter((p) => (p?.author?._id || p?.author) === id);
-  const autor = posts.find((p) => (p?.author?._id || p?.author) === id)?.author;
 
   return (
     <div className="flex flex-col ml-5">
@@ -51,11 +62,19 @@ const AuthorProfile = () => {
           </div>
         </div>
 
-        <Follow authorId={autor?._id} className="button-outline-rounded" />
+        {user && autor?._id?.toString() !== user._id?.toString() && (
+          <Follow authorId={autor?._id} className="button-outline-rounded" />
+        )}
       </div>
 
       {/* Tabs Authors */}
-      <TabsAuthors showAbout posts={myPost} about={autor?.bio} comments={authorReceivedComments}/>
+      <TabsAuthors
+        showAbout
+        posts={myPost}
+        about={autor?.bio}
+        author={authorFromStore}
+        comments={authorReceivedComments}
+      />
     </div>
   );
 };

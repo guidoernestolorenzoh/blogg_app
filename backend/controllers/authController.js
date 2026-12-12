@@ -145,8 +145,27 @@ const toggleFollow = async (req, res) => {
   }
 };
 
+const getAuthorProfile = async (req, res) => {
+  try {
+    const author = await User.findById(req.params.id)
+    .select("-password")
+    .populate("following", "name avatar bio title followers")
+    .populate("followers", "name avatar bio title")
+
+    if (!author) {
+      return res
+        .status(404)
+        .json({ message: "Usuario no encontrado" });
+    }
+    res.status(200).json(author);
+  } catch (error) {
+    res.status(500).json({message: "Error al obtener el autor", error: error.message});
+  }  
+}
+
+
 const getMe = async (req, res) => {
     res.json(req.user);
 }
 
-module.exports = {register, login, uploadAvatar, getMe, updateProfile, toggleFollow };
+module.exports = {register, login, uploadAvatar, getMe, updateProfile, toggleFollow, getAuthorProfile };
