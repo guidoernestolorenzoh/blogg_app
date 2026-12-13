@@ -4,7 +4,7 @@ import { usePostStore } from "../../store/usePostStore";
 import {
   CircleMinusFill,
   Heart,
-  Comment,  
+  Comment,
   Eye,
   HeartFill,
 } from "@gravity-ui/icons";
@@ -67,7 +67,7 @@ const CategoryPage = () => {
     <>
       <div className="flex max-w-7xl mx-16 px-4 my-2">
         <Chip className="rounded-full bg-warning-soft px-4 py-2  text-warning-soft-foreground gap-2 ">
-          <span className="text-lg">Categoría:</span>          
+          <span className="text-lg">Categoría:</span>
           <Chip.Label className="text-lg">{filteredCategory}</Chip.Label>
         </Chip>
       </div>
@@ -96,7 +96,7 @@ const CategoryPage = () => {
               </div>
 
               {user && p?.author?._id?.toString() !== user._id?.toString() && (
-                <Follow />
+                <Follow authorId={p?.author?._id} />
               )}
             </div>
 
