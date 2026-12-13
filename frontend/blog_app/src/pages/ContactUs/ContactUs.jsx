@@ -1,19 +1,41 @@
-import { Separator, Button } from "@heroui/react";
+import { Separator, Button, toast } from "@heroui/react";
 import { LogoFacebook } from "@gravity-ui/icons";
 import { useState } from "react";
 import {LogoYandexMessenger} from '@gravity-ui/icons';
 import Input from "../../components/Inputs/Input";
 import TextArea from "../../components/Inputs/TextArea";
+import { useContactStore } from "../../store/useContactStore";
 
 const ContactUs = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+  const {createContact, loading} = useContactStore();
 
   const emailChurch = "info@gmail.com";
   const phoneChurch = "+1 188 888";
 
+const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const promise = createContact(
+        name,
+        email,
+        message,
+      );
+      toast.promise(promise, {
+        loading: "Enviando mensaje...",
+        success: "Mensaje enviado correctamente",
+        error: (err) => err.message,
+      });
+      await promise;
+      setName("");
+      setEmail("");
+      setMessage("");
+    } catch (error) {
+      console.error(error);
+    } 
+  };
   return (
     <>
       <div className="flex flex-col ml-10">
@@ -29,7 +51,7 @@ const ContactUs = () => {
         <Separator className="my-10" />
 
         <div className="flex">
-          <form className="space-y-7 w-1/2" onSubmit={(e) => e.preventDefault()}>
+          <form className="space-y-7 w-1/2" onSubmit={handleSubmit}>
             {/* name */}
             <label className="flex flex-col gap-2 text-sm font-medium text-gray-600">
               <div className="flex gap-1">

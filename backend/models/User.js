@@ -31,19 +31,18 @@ const userSchema = new mongoose.Schema(
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
       },
-    ],
-    // 🧑‍💼 Campos del perfil
+    ],    
     bio: {
       type: String,
       default: '',
       maxlength: [1000, 'Máximo 1000 caracteres'],
     },
     avatar: {
-      type: String, // ruta: "/uploads/avatar-123.jpg"
+      type: String, 
       default: '',
     },
     title: {
-      type: String, // ej: "Pastor", "Editora", "CEO Founder"
+      type: String, 
       default: '',
       trim: true,
     },
