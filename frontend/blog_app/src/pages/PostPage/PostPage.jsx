@@ -25,7 +25,7 @@ import Image from "../../components/Image";
 import { usePostStore } from "../../store/usePostStore";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { timeAgo } from "../../utils";
+import { timeAgo, formatearTextoEnParrafos } from "../../utils";
 import { useAuthStore } from "../../store/useAuthStore";
 import CreatePostModal from "../../components/Modals/CreatePostModal";
 import DeleteDialog from "../../components/Modals/DeleteDialog";
@@ -36,10 +36,7 @@ import { useCommentStore } from "../../store/useCommentStore";
 import Comments from "../../components/Comments";
 
 const PostPage = () => {
-  const {
-    comments,
-    fetchComments
-  } = useCommentStore();
+  const { comments, fetchComments } = useCommentStore();
   const {
     post,
     loading,
@@ -93,7 +90,7 @@ const PostPage = () => {
   useEffect(() => {
     fetchPostById(id);
     fetchRelatedPosts(id);
-    fetchComments(id)
+    fetchComments(id);
   }, [id]);
 
   const handleLike = async () => {
@@ -140,11 +137,13 @@ const PostPage = () => {
       </div>
     );
 
-  const paragraphs = post.content
-    .split(/\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-    
+  const paragraphs = post.content.includes("\n")
+    ? post.content
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+    : formatearTextoEnParrafos(post.content);
+
   return (
     <>
       <div className="flex flex-col max-w-5xl mx-auto px-4">
@@ -271,8 +270,11 @@ const PostPage = () => {
             <div className="">
               {post?.tags.length > 0 &&
                 post.tags.map((postTag) => (
-                  <Link key={postTag} to={`/tag/${encodeURIComponent(postTag)}`}>
-                    <Chip className="mx-2 my-1">                      
+                  <Link
+                    key={postTag}
+                    to={`/tag/${encodeURIComponent(postTag)}`}
+                  >
+                    <Chip className="mx-2 my-1">
                       <Chip.Label className="text-sm">#{postTag}</Chip.Label>
                     </Chip>
                   </Link>
@@ -314,9 +316,9 @@ const PostPage = () => {
             </div>
             <Separator className="mt-4" />
             {/* comments */}
-            <CommentInput postId={id}/>
-            <Comments comments={comments} user={user} postId={id}/>
-            
+            <CommentInput postId={id} />
+            <Comments comments={comments} user={user} postId={id} />
+
             {/* related post */}
             {relatedPosts.length > 0 && (
               <div className="flex flex-col">

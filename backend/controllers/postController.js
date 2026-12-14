@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Post = require("../models/Post");
 const Category = require("../models/Category");
 const { generarExcerpt, normalizeTags } = require("../utils/text");
+const { notifyFollowers } = require("../utils/notifications");
 
 const createPost = async (req, res) => {
   try {
@@ -21,7 +22,7 @@ const createPost = async (req, res) => {
     const coverImage = req.file
       ? `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`
       : "";
-      
+
     const tags = normalizeTags(req.body.tags);
     const excerpt = generarExcerpt(content, 3);
     const post = await Post.create({
@@ -36,6 +37,10 @@ const createPost = async (req, res) => {
     });
     await post.populate("author", "name avatar bio title email");
     await post.populate("category", "name slug");
+
+    if (post.status === "published") {
+      await notifyFollowers(post);
+    }
 
     res.status(201).json({
       message: "Post creado satisfactoriamente!",
@@ -122,6 +127,9 @@ const updatePost = async (req, res) => {
     await post.populate("author", "name avatar bio title email");
     await post.populate("category", "name slug");
 
+    if (existing.status !== "published" && post.status === "published") {
+      await notifyFollowers(post);
+    }
     res.status(200).json({
       message: "Post actualizado satisfactoriamente!",
       post,
@@ -162,7 +170,7 @@ const deletePost = async (req, res) => {
 
     await Post.findByIdAndDelete(req.params.id);
 
-    res.status(200).json({message: "Articulo eliminado satisfactoriamente"})
+    res.status(200).json({ message: "Articulo eliminado satisfactoriamente" });
   } catch (error) {
     if (error.name === "CastError") {
       return res.status(404).json({ message: "Post no encontrado" });
@@ -171,11 +179,11 @@ const deletePost = async (req, res) => {
       .status(500)
       .json({ message: "Error al eliminar el post", error: error.message });
   }
-}
+};
 
 const getPosts = async (req, res) => {
   const tag = req.query.tag?.toString().trim().toLowerCase();
-  const filter = {status: "published"};
+  const filter = { status: "published" };
   if (tag) filter.tags = tag;
 
   try {
@@ -296,6 +304,10 @@ const publishPost = async (req, res) => {
       return res.status(404).json({ message: "No hay post para mostrar" });
     }
 
+    if (existing.status !== "published") {
+      await notifyFollowers(post);
+    }
+
     res.status(200).json(post);
   } catch (error) {
     if (error.name === "CastError") {
@@ -363,42 +375,36 @@ const sharePost = async (req, res) => {
 
 const relatedContent = async (req, res) => {
   try {
-    const post = await Post.findById(
-      req.params.id
-    )
-  
+    const post = await Post.findById(req.params.id);
+
     if (!post) {
       return res.status(404).json({ message: "Post no encontrado" });
     }
 
-     let postRelated = await Post.find({
+    let postRelated = await Post.find({
       _id: { $ne: post._id },
       status: "published",
-      $or:[
-       { category:  post.category},
-        {tags: { $in: post.tags }}
-      ],
+      $or: [{ category: post.category }, { tags: { $in: post.tags } }],
     })
       .populate("author", "name avatar bio title")
       .populate("category", "name slug")
-      .sort({views: -1})
+      .sort({ views: -1 })
       .limit(3);
 
-      if (postRelated.length < 3) {
-        const fill = await Post.find({
-          _id: { $ne: post._id, $nin: postRelated.map((p)=> p._id) },          
-          status: "published"          
-        })
+    if (postRelated.length < 3) {
+      const fill = await Post.find({
+        _id: { $ne: post._id, $nin: postRelated.map((p) => p._id) },
+        status: "published",
+      })
         .populate("author", "name avatar bio title")
         .populate("category", "name slug")
-        .sort({views: -1})
-        .limit(3 - postRelated.length)
+        .sort({ views: -1 })
+        .limit(3 - postRelated.length);
 
-        postRelated = [...postRelated, ...fill]
-      }
+      postRelated = [...postRelated, ...fill];
+    }
 
     res.status(200).json(postRelated);
-    
   } catch (error) {
     if (error.name === "CastError") {
       return res.status(404).json({ message: "Post no encontrado" });
@@ -419,5 +425,5 @@ module.exports = {
   getMyPosts,
   sharePost,
   relatedContent,
-  deletePost
+  deletePost,
 };
