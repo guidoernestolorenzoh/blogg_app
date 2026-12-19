@@ -1,16 +1,32 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import Logo from "../assets/logo.png";
 import LogoThemeDark from "../assets/logo_oscuro.png";
-import { Bell, Moon, Sun, PencilToSquare } from "@gravity-ui/icons";
-import { Badge, Button, Dropdown, Separator, Switch } from "@heroui/react";
+import {
+  Bell,
+  Moon,
+  Sun,
+  PencilToSquare,
+  TrashBin,
+  Check,
+  BellSlash,
+} from "@gravity-ui/icons";
+import {
+  Badge,
+  Button,
+  Dropdown,
+  Separator,
+  Switch,
+  Avatar,
+} from "@heroui/react";
 import { Icon } from "@iconify/react";
-import { useState } from "react";
-import { NAVBARITEMS } from "../utils";
+import { useEffect, useState } from "react";
+import { NAVBARITEMS, timeAgo } from "../utils";
 import Search from "./Search";
 import Profile from "./Profile";
 import { useTheme } from "../store/useThemeStore";
 import CreatePostModal from "./Modals/CreatePostModal";
 import Image from "../components/Image";
+import { useNotificationStore } from "../store/useNotificationStore";
 import { useAuthStore } from "../store/useAuthStore";
 
 const languages = [
@@ -31,6 +47,28 @@ const Navbar = () => {
 
   const { theme, toggleDarkMode } = useTheme();
   const { user, loading } = useAuthStore();
+
+  const navigate = useNavigate();
+  const {
+    fetchMyNotifications,
+    deleteReadNotifications,
+    notifications,
+    markAsRead,
+    markAllAsRead,
+  } = useNotificationStore();
+
+  const handleNotification = (key) => {
+    const n = notifications.find((item) => item._id === key);
+    if (!n) return;
+    markAsRead(n._id);
+    if (n.post?._id) navigate(`/post/${n.post._id}`);
+  };
+
+  useEffect(() => {
+    if (user) fetchMyNotifications();
+  }, [user]);
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <nav
@@ -186,16 +224,104 @@ const Navbar = () => {
                     : "relative text-black"
                 }
               >
-                <Badge.Anchor>
-                  <Bell className="cursor-pointer" />
-                  <Badge
-                    color="danger"
-                    size="sm"
-                    className="absolute -top-0.5 -right-0.5"
-                  >
-                    5
-                  </Badge>
-                </Badge.Anchor>
+                <Dropdown>
+                  <Dropdown.Trigger aria-label="Notificaciones">
+                    <Badge.Anchor>
+                      <Bell className="cursor-pointer h-6 w-6" />
+                      {unreadCount > 0 && (
+                        <Badge color="danger" size="sm" className="min-w-5 h-5 px-1 text-[10px]">
+                          {unreadCount}
+                        </Badge>
+                      )}
+                    </Badge.Anchor>
+                  </Dropdown.Trigger>
+                  <Dropdown.Popover placement="bottom end" className="w-105">
+                    <div className="flex items-center px-4 py-3 justify-between">
+                      <span className="font-bold">Notificaciones</span>
+                      {unreadCount > 0 && (
+                        <div className="flex items-center">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-green-500"
+                            onPress={markAllAsRead}
+                          >
+                            <Check />
+                            <span>Marcar todas</span>
+                          </Button>
+                        </div>
+                      )}
+                      {notifications.some((n) => n.isRead) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-500"
+                          onPress={deleteReadNotifications}
+                        >
+                          <TrashBin />
+                          <span>Borrar leídas</span>
+                        </Button>
+                      )}
+                    </div>
+
+                    {notifications.length === 0 ? (
+                      <div className="flex gap-1 items-center">                        
+                        <p className="px-4 pb-4 text-sm flex mx-auto items-center gap-2 text-zinc-500">
+                          <BellSlash/>
+                          <span>No tienes notificaciones</span>
+                        </p>
+                      </div>
+                    ) : (
+                      <Dropdown.Menu
+                        aria-label="Notificaciones"
+                        onAction={handleNotification}
+                      >
+                        {notifications.map((n) => (
+                          <Dropdown.Item
+                            key={n._id}
+                            id={n._id}
+                            textValue={n.post?.title || "Notificación"}
+                            className={
+                              !n.isRead ? "bg-blue-500/10 mb-1" : "opacity-75"
+                            }
+                          >
+                            <div className="flex items-center text-ellipsis w-full truncate gap-3 py-1">
+                              <Avatar className="w-10 h-10 shrink-0">
+                                <Avatar.Image
+                                  alt={n.actor?.name}
+                                  src={n.actor?.avatar}
+                                />
+                                <Avatar.Fallback
+                                  className="bg-green-400 text-white"
+                                  delayMs={600}
+                                >
+                                  {n.actor?.name?.trim()?.[0]?.toUpperCase()}
+                                </Avatar.Fallback>
+                              </Avatar>
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-sm">
+                                  <span className="font-bold">
+                                    {n.actor?.name}
+                                  </span>{" "}
+                                  publicó un nuevo post
+                                </span>
+                                <span className="text-sm max-w-md text-muted truncate">
+                                  {n.post?.title}
+                                </span>
+                                <span className="text-xs text-zinc-500">
+                                  {timeAgo(n.createdAt)}
+                                </span>
+                              </div>
+                              {!n.isRead && (
+                                <span className="ml-auto h-2.5 w-2.5 shrink-0 rounded-full bg-green-500" />
+                              )}
+                            </div>
+                          </Dropdown.Item>
+                        ))}
+                      </Dropdown.Menu>
+                    )}
+                  </Dropdown.Popover>
+                </Dropdown>
               </div>
               {/* profile */}
               <Profile

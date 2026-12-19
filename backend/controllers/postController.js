@@ -1,8 +1,10 @@
 const mongoose = require("mongoose");
 const Post = require("../models/Post");
 const Category = require("../models/Category");
+const Comment = require("../models/Comment");
 const { generarExcerpt, normalizeTags } = require("../utils/text");
 const { notifyFollowers } = require("../utils/notifications");
+const Notification = require("../models/Notification");
 
 const createPost = async (req, res) => {
   try {
@@ -168,6 +170,8 @@ const deletePost = async (req, res) => {
         .json({ message: "No tienes permiso para eliminar este post" });
     }
 
+    await Comment.deleteMany({post: existing._id});
+    await Notification.deleteMany({post: existing._id});
     await Post.findByIdAndDelete(req.params.id);
 
     res.status(200).json({ message: "Articulo eliminado satisfactoriamente" });
