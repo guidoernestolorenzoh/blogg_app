@@ -1,10 +1,4 @@
-import {
-  Card,
-  Button,
-  Separator,
-  Spinner,
-} from "@heroui/react";
-import { Icon } from "@iconify/react";
+import { Card, Button, Separator, Spinner } from "@heroui/react";
 import Logo from "./../assets/logo.png";
 import LogoDark from "./../assets/logo_oscuro.png";
 import { useState } from "react";
@@ -16,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { validateField } from "../utils";
 import { useAuthStore } from "../store/useAuthStore";
 import { toast } from "@heroui/react";
+import { GoogleLogin } from "@react-oauth/google";
 
 const Login = () => {
   const [haveAccount, setHaveAccount] = useState(false);
@@ -29,8 +24,18 @@ const Login = () => {
   const navigate = useNavigate();
 
   const { theme } = useTheme();
-  const { register, login } = useAuthStore();
- 
+  const { register, login, loginWithGoogle } = useAuthStore();
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    try {
+      const user = await loginWithGoogle(credentialResponse.credential);
+      toast.success(`Bienvenido, ${user.name}`);
+      navigate("/");
+    } catch (err) {
+      toast.danger(err.message);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {
@@ -41,32 +46,30 @@ const Login = () => {
     setErrors(newErrors);
     setTouched({ name: true, email: true, password: true });
     if (Object.values(newErrors).some(Boolean)) return;
-  
+
     setLoading(true);
     try {
       const action = haveAccount
         ? login(email, password)
         : register(name, email, password);
-  
+
       toast.promise(action, {
         loading: haveAccount ? "Iniciando sesión..." : "Creando tu cuenta...",
         success: (user) => `Bienvenido, ${user.name}`,
         error: (err) => err.message,
       });
-  
+
       await action;
       navigate("/");
     } catch {
-      console.error
+      console.error;
     } finally {
-      setLoading(false);   
+      setLoading(false);
     }
   };
 
   return (
     <>
-     
-
       <div className="flex min-h-screen items-center justify-center bg-[#faf7f4] dark:bg-zinc-900">
         <Card
           variant="transparent"
@@ -207,11 +210,20 @@ const Login = () => {
               <span className="shrink-0 text-sm">or</span>
               <Separator className="flex-1" />
             </div>
-            {/* social icons */}
-            <Button className="w-full py-6" variant="tertiary">
-              <Icon icon="devicon:google" />
-              {haveAccount ? "Sign in with Google" : "Sign up with Google"}
-            </Button>
+            {/* google login */}
+            <div className="flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() =>
+                  toast.danger("No se pudo iniciar sesión con Google")
+                }
+                text={haveAccount ? "signin_with" : "signup_with"}
+                theme="filled_black"
+                size="large"
+                shape="pill"
+                width="400"
+              />
+            </div>
             <Card.Footer className="mt-1 flex flex-col gap-2">
               <Button
                 className="w-full h-12 mt-4"

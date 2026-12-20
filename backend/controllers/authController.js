@@ -1,5 +1,7 @@
 const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
+const { OAuth2Client } = require("google-auth-library");
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const register = async (req, res) => {
   try {
@@ -17,13 +19,11 @@ const register = async (req, res) => {
     }
 
     const user = await User.create({ name, email, password });
-    res
-      .status(201)
-      .json({
-        message: "Usuario creado satisfactoriamente!",
-        user,
-        token: generateToken(user),
-      });
+    res.status(201).json({
+      message: "Usuario creado satisfactoriamente!",
+      user,
+      token: generateToken(user),
+    });
   } catch (error) {
     res
       .status(500)
@@ -31,7 +31,7 @@ const register = async (req, res) => {
   }
 };
 
-const updateProfile  = async (req, res) => {
+const updateProfile = async (req, res) => {
   try {
     const { name, bio, title } = req.body;
 
@@ -49,12 +49,10 @@ const updateProfile  = async (req, res) => {
 
     const updated = await user.save();
 
-    res
-      .status(200)
-      .json({
-        message: "Perfil actualizado satisfactoriamente!",
-        user:updated,
-      });
+    res.status(200).json({
+      message: "Perfil actualizado satisfactoriamente!",
+      user: updated,
+    });
   } catch (error) {
     res
       .status(500)
@@ -74,19 +72,77 @@ const login = async (req, res) => {
 
     const user = await User.findOne({ email: email.toLowerCase().trim() });
     if (!user || !(await user.comparePassword(password))) {
-        return res.status(401).json({ message: 'Credenciales inválidas' });
-      }
+      return res.status(401).json({ message: "Credenciales inválidas" });
+    }
 
-    res.status(201)
-      .json({
-        message: "Bienvenido!!",
-        user,
-        token: generateToken(user),
-      });
+    res.status(201).json({
+      message: "Bienvenido!!",
+      user,
+      token: generateToken(user),
+    });
   } catch (error) {
     res
       .status(500)
       .json({ message: "Credenciales inválidas", error: error.message });
+  }
+};
+
+const googleLogin = async (req, res) => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({ message: "Falta la credencial de Google" });
+    }
+
+    let payload;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      payload = ticket.getPayload();
+    } catch (error) {
+      console.error("Error verificando la credencial de Google:", error.message);
+      return res.status(401).json({ message: "Credencial de Google inválida" });
+    }
+
+    if (!payload.email_verified) {
+      return res
+        .status(401)
+        .json({ message: "El correo de Google no está verificado" });
+    }
+
+    const email = payload.email.toLowerCase().trim();
+
+    let user = await User.findOne({ googleId: payload.sub });
+
+    if (!user) {
+      user = await User.findOne({ email });
+      if (user) {
+        user.googleId = payload.sub;
+        await user.save();
+      }
+    }
+
+    if (!user) {
+      user = await User.create({
+        name: payload.name,
+        email,
+        googleId: payload.sub,
+        avatar: payload.picture || "",
+      });
+    }
+
+    res.status(200).json({
+      message: "Bienvenido!!",
+      user,
+      token: generateToken(user),
+    });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error al iniciar sesión con Google", error: error.message });
   }
 };
 
@@ -101,7 +157,9 @@ const uploadAvatar = async (req, res) => {
     await req.user.save();
     res.json({ message: "Avatar actualizado", user: req.user });
   } catch (error) {
-    res.status(500).json({ message: "Error al subir el avatar", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Error al subir el avatar", error: error.message });
   }
 };
 
@@ -141,30 +199,41 @@ const toggleFollow = async (req, res) => {
         : target.followers.length + 1,
     });
   } catch (error) {
-    res.status(500).json({ message: "Error al seguir al usuario", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Error al seguir al usuario", error: error.message });
   }
 };
 
 const getAuthorProfile = async (req, res) => {
   try {
     const author = await User.findById(req.params.id)
-    .select("-password")
-    .populate("following", "name avatar bio title followers")
-    .populate("followers", "name avatar bio title")
+      .select("-password")
+      .populate("following", "name avatar bio title followers")
+      .populate("followers", "name avatar bio title");
 
     if (!author) {
-      return res
-        .status(404)
-        .json({ message: "Usuario no encontrado" });
+      return res.status(404).json({ message: "Usuario no encontrado" });
     }
     res.status(200).json(author);
   } catch (error) {
-    res.status(500).json({message: "Error al obtener el autor", error: error.message});
-  }  
-}
+    res
+      .status(500)
+      .json({ message: "Error al obtener el autor", error: error.message });
+  }
+};
 
 const getMe = async (req, res) => {
-    res.json(req.user);
-}
+  res.json(req.user);
+};
 
-module.exports = {register, login, uploadAvatar, getMe, updateProfile, toggleFollow, getAuthorProfile };
+module.exports = {
+  register,
+  login,
+  googleLogin,
+  uploadAvatar,
+  getMe,
+  updateProfile,
+  toggleFollow,
+  getAuthorProfile,
+};

@@ -37,6 +37,19 @@ export const useAuthStore = create((set, get) => ({
     set({ user: data.user, token: data.token });
     return data.user;
   },
+  loginWithGoogle: async (credential) => {
+    const res = await fetch(`${API_URL}/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message);
+
+    localStorage.setItem("token", data.token);
+    set({ user: data.user, token: data.token });
+    return data.user;
+  },
   logout: () => {
     localStorage.removeItem("token");
     set({ user: null, token: null });

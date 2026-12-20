@@ -8,6 +8,12 @@ const userSchema = new mongoose.Schema(
       required: [true, 'El nombre es obligatorio'],
       trim: true,
     },
+    googleId: {
+      type: String,
+      unique: true, 
+      sparse: true,
+      trim: true,
+    },
     email: {
       type: String,
       required: [true, 'El email es obligatorio'],
@@ -17,7 +23,12 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'La contraseña es obligatoria'],
+      required: [
+        function () {
+          return !this.googleId;
+        },
+        'La contraseña es obligatoria'
+      ],
       minlength: [6, 'La contraseña debe tener al menos 6 caracteres'],
     },    
     role: {
@@ -51,12 +62,13 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.pre('save', async function () {
-  if (!this.isModified('password')) return; 
+  if (!this.password || !this.isModified('password')) return; 
   const salt = await bcrypt.genSalt(10); 
   this.password = await bcrypt.hash(this.password, salt);
 });
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
+  if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 

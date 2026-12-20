@@ -229,7 +229,7 @@ const Navbar = () => {
                     <Badge.Anchor>
                       <Bell className="cursor-pointer h-6 w-6" />
                       {unreadCount > 0 && (
-                        <Badge color="danger" size="sm" className="min-w-5 h-5 px-1 text-[10px]">
+                        <Badge color="danger" size="sm" className="min-w-5 -top-1.5 -right-1 h-5 px-1 text-[10px]">
                           {unreadCount}
                         </Badge>
                       )}
