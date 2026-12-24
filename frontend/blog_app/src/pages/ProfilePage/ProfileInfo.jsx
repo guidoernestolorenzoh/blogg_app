@@ -2,6 +2,7 @@ import {
   Camera,
   CircleFill,
   EllipsisVertical,
+  Key,
   SealCheck,
 } from "@gravity-ui/icons";
 import Banner from "../../assets/banner_author_profile.png";
@@ -14,14 +15,15 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Chip, Dropdown, Label, toast } from "@heroui/react";
 import { useCommentStore } from "../../store/useCommentStore";
 import { useParams } from "react-router-dom";
+import ChangePasswordModal from "../../components/Modals/ChangePasswordModal";
 
 const ProfileInfo = () => {
-  const { user } = useAuthStore();
   const { posts, fetchPosts } = usePostStore();
   const { receivedComments, fetchReceivedComments } = useCommentStore();
-  const { authorProfile, fetchAuthorProfile, loadUser } = useAuthStore();
+  const { authorProfile, fetchAuthorProfile, loadUser, user } = useAuthStore();
   const fileInputRef = useRef(null);
   const [open, setOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   const selectImage = (e) => {
     const file = e.target.files[0];
@@ -48,8 +50,7 @@ const ProfileInfo = () => {
 
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Error al subir la imagen");
-    console.log(data);
-
+    
     await loadUser();
     return data;
   };
@@ -127,13 +128,24 @@ const ProfileInfo = () => {
               <EllipsisVertical className="outline-none" />
             </Button>
             <Dropdown.Popover placement="bottom right">
-              <Dropdown.Menu>
-                <Dropdown.Item id="new-file" textValue="New file">
+              <Dropdown.Menu
+                onAction={() => {setPasswordOpen(true); console.log("action")}}
+              >
+                <Dropdown.Item textValue="Change Password" id="change-password">
                   <Label>Change Password</Label>
                 </Dropdown.Item>
               </Dropdown.Menu>
             </Dropdown.Popover>
           </Dropdown>
+
+          {/* Change Password Modal */}
+          <ChangePasswordModal 
+            user={user} 
+            icon={<Key/>} 
+            isOpen={passwordOpen} 
+            headerTitle={user?.hasPassword ? "Change Password" : "Create Password"}
+            onOpenChange={setPasswordOpen}          
+          />
         </div>
       </div>
 

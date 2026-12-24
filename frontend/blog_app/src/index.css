@@ -28,6 +28,10 @@
   @apply w-20 px-4 py-2 max-w-36 bg-zinc-100 text-accent border border-blue-500 dark:bg-accent/10 dark:text-blue-400
 }
 
+.button-without-border {
+  @apply outline-none focus:border-zinc-600 focus:ring-0 data-[focus-visible=true]:border-zinc-600 data-[focus-visible=true]:ring-0
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   /* Más delgado */

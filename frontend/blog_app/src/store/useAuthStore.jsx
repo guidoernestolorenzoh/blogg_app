@@ -50,6 +50,21 @@ export const useAuthStore = create((set, get) => ({
     set({ user: data.user, token: data.token });
     return data.user;
   },
+  changePassword: async (password, newPassword, confirmPassword) => {
+    const token = get().token;
+    const res = await fetch(`${API_URL}/auth/change-password`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ password, newPassword, confirmPassword }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message);
+
+    return data;
+  },
   logout: () => {
     localStorage.removeItem("token");
     set({ user: null, token: null });
@@ -68,7 +83,7 @@ export const useAuthStore = create((set, get) => ({
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (res.status === 401) {        
+      if (res.status === 401) {
         get().logout();
         return;
       }
@@ -77,7 +92,7 @@ export const useAuthStore = create((set, get) => ({
         console.error("Error al cargar el usuario", res.status);
         return;
       }
-      const data = await res.json();      
+      const data = await res.json();
       set({ user: data });
     } catch (error) {
       console.error("No se pudo conectar con el servidor", error);
@@ -103,13 +118,13 @@ export const useAuthStore = create((set, get) => ({
 
       set({
         user: user
-        ? {
-          ...user,
-          following: data.isFollowing
-            ? [...following, id]
-            : following.filter((f) => f.toString() !== id),
-        }
-      : user,
+          ? {
+              ...user,
+              following: data.isFollowing
+                ? [...following, id]
+                : following.filter((f) => f.toString() !== id),
+            }
+          : user,
       });
 
       const updateAuthor = (p) => {
@@ -125,7 +140,7 @@ export const useAuthStore = create((set, get) => ({
           },
         };
       };
-      
+
       const postStore = usePostStore.getState();
       usePostStore.setState({
         posts: postStore.posts.map(updateAuthor),
@@ -151,5 +166,4 @@ export const useAuthStore = create((set, get) => ({
     set({ authorProfile: data });
     return data;
   },
-  
 }));

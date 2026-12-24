@@ -221,7 +221,7 @@ const Login = () => {
                 theme="filled_black"
                 size="large"
                 shape="pill"
-                width="400"
+                width="320"
               />
             </div>
             <Card.Footer className="mt-1 flex flex-col gap-2">

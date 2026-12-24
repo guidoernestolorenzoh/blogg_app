@@ -3,6 +3,13 @@ const generateToken = require("../utils/generateToken");
 const { OAuth2Client } = require("google-auth-library");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+const formatUser = (user) => {
+  const userObject = user.toObject();
+  userObject.hasPassword = !!userObject.password;
+  delete userObject.password;
+  return userObject;
+};
+
 const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -21,7 +28,7 @@ const register = async (req, res) => {
     const user = await User.create({ name, email, password });
     res.status(201).json({
       message: "Usuario creado satisfactoriamente!",
-      user,
+      user: formatUser(user),
       token: generateToken(user),
     });
   } catch (error) {
@@ -60,6 +67,51 @@ const updateProfile = async (req, res) => {
   }
 };
 
+const changePassword = async (req, res) => {
+  try {
+    const { password, newPassword, confirmPassword } = req.body;
+
+    if ((!newPassword || !newPassword.trim()) || (!confirmPassword || !confirmPassword.trim())) {
+      return res
+        .status(400)
+        .json({ message: "Los campos no pueden estar vacios" });
+    }
+
+    if (newPassword.length < 6) {
+      return res
+        .status(400)
+        .json({ message: "La contraseña debe tener al menos 6 caracteres" });
+    }
+    
+    if (newPassword !== confirmPassword) {
+      return res
+        .status(400)
+        .json({ message: "Las contraseñas no coinciden" });
+    }
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({ message: "Usuario no encontrado" });
+    }
+    
+    
+    if (user.password && ((!password) || (!(await user.comparePassword(password))))) {
+      return res.status(401).json({ message: "Las credenciales no coinciden" }); 
+    };
+
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({
+      message: "Contraseña cambiada satisfactoriamente!",
+    });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error al cambiar la contraseñas", error: error.message });
+  }
+};
+
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -77,7 +129,7 @@ const login = async (req, res) => {
 
     res.status(201).json({
       message: "Bienvenido!!",
-      user,
+      user: formatUser(user),
       token: generateToken(user),
     });
   } catch (error) {
@@ -136,7 +188,7 @@ const googleLogin = async (req, res) => {
 
     res.status(200).json({
       message: "Bienvenido!!",
-      user,
+      user: formatUser(user),
       token: generateToken(user),
     });
   } catch (error) {
@@ -224,12 +276,14 @@ const getAuthorProfile = async (req, res) => {
 };
 
 const getMe = async (req, res) => {
-  res.json(req.user);
+  const user = await User.findById(req.user._id);
+  res.json(formatUser(user));
 };
 
 module.exports = {
   register,
   login,
+  changePassword,
   googleLogin,
   uploadAvatar,
   getMe,
