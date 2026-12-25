@@ -19,6 +19,7 @@ import Blogs from './pages/Blogs/Blogs'
 import CategoryPage from './pages/CategoryPage/CategoryPage'
 import SearchPage from './pages/SearchPage/SearchPage'
 import MyPosts from './pages/MyPosts/MyPosts'
+import ForgotPassword from './components/ForgotPassword'
 
 
 function App() {  
@@ -46,6 +47,8 @@ function App() {
       <Routes>
         {/* Auth Pages */}        
         <Route path='/login' element={<Login />} />
+        {/* Forgot password Page */}        
+        <Route path='/forgot-password' element={<ForgotPassword />} />
         {/* Main Pages navbar */}
         <Route path='/' element={<AppLayout />}>          
           <Route index element={<Home />}/>

@@ -1,12 +1,16 @@
 const User = require("../models/User");
+const crypto = require("crypto");
 const generateToken = require("../utils/generateToken");
 const { OAuth2Client } = require("google-auth-library");
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const sendEmail = require("../utils/sendEmail");
 
 const formatUser = (user) => {
   const userObject = user.toObject();
   userObject.hasPassword = !!userObject.password;
   delete userObject.password;
+  delete userObject.resetPasswordToken;
+  delete userObject.resetPasswordExpires;
   return userObject;
 };
 
@@ -71,7 +75,12 @@ const changePassword = async (req, res) => {
   try {
     const { password, newPassword, confirmPassword } = req.body;
 
-    if ((!newPassword || !newPassword.trim()) || (!confirmPassword || !confirmPassword.trim())) {
+    if (
+      !newPassword ||
+      !newPassword.trim() ||
+      !confirmPassword ||
+      !confirmPassword.trim()
+    ) {
       return res
         .status(400)
         .json({ message: "Los campos no pueden estar vacios" });
@@ -82,22 +91,22 @@ const changePassword = async (req, res) => {
         .status(400)
         .json({ message: "La contraseña debe tener al menos 6 caracteres" });
     }
-    
+
     if (newPassword !== confirmPassword) {
-      return res
-        .status(400)
-        .json({ message: "Las contraseñas no coinciden" });
+      return res.status(400).json({ message: "Las contraseñas no coinciden" });
     }
     const user = await User.findById(req.user._id);
 
     if (!user) {
       return res.status(404).json({ message: "Usuario no encontrado" });
     }
-    
-    
-    if (user.password && ((!password) || (!(await user.comparePassword(password))))) {
-      return res.status(401).json({ message: "Las credenciales no coinciden" }); 
-    };
+
+    if (
+      user.password &&
+      (!password || !(await user.comparePassword(password)))
+    ) {
+      return res.status(401).json({ message: "Las credenciales no coinciden" });
+    }
 
     user.password = newPassword;
     await user.save();
@@ -108,7 +117,10 @@ const changePassword = async (req, res) => {
   } catch (error) {
     res
       .status(500)
-      .json({ message: "Error al cambiar la contraseñas", error: error.message });
+      .json({
+        message: "Error al cambiar la contraseñas",
+        error: error.message,
+      });
   }
 };
 
@@ -139,6 +151,57 @@ const login = async (req, res) => {
   }
 };
 
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res
+        .status(400)
+        .json({ message: "Por favor, introduzca un correo" });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
+
+    if (user) {
+      const token = crypto.randomBytes(32).toString("hex");
+      user.resetPasswordToken = crypto
+        .createHash("sha256")
+        .update(token)
+        .digest("hex");
+      user.resetPasswordExpires = Date.now() + 30 * 60 * 1000;
+      await user.save();
+      const resetUrl = `http://localhost:5173/reset-password/${token}`;
+      try {
+        await sendEmail({
+          to: user.email,
+          subject: "Restablece tu contraseña - Filadelfia Blog",
+          html: `<p>Hola ${user.name},</p>
+                 <p>Pediste restablecer tu contraseña. Haz clic en el enlace:</p>
+                 <p><a href="${resetUrl}">Restablecer contraseña</a></p>
+                 <p>El enlace caduca en 30 minutos. Si no fuiste tú, ignora este correo.</p>`,
+        });
+      } catch (error) {
+        console.error(
+          "Error enviando el correo de restablecimiento:",
+          error.message,
+        );
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpires = undefined;
+        await user.save();
+      }
+    }
+
+    res.status(200).json({
+      message: "Correo enviado correctamente",
+    });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error al enviar el correo", error: error.message });
+  }
+};
+
 const googleLogin = async (req, res) => {
   try {
     const { credential } = req.body;
@@ -155,7 +218,10 @@ const googleLogin = async (req, res) => {
       });
       payload = ticket.getPayload();
     } catch (error) {
-      console.error("Error verificando la credencial de Google:", error.message);
+      console.error(
+        "Error verificando la credencial de Google:",
+        error.message,
+      );
       return res.status(401).json({ message: "Credencial de Google inválida" });
     }
 
@@ -194,7 +260,10 @@ const googleLogin = async (req, res) => {
   } catch (error) {
     res
       .status(500)
-      .json({ message: "Error al iniciar sesión con Google", error: error.message });
+      .json({
+        message: "Error al iniciar sesión con Google",
+        error: error.message,
+      });
   }
 };
 
@@ -283,6 +352,7 @@ const getMe = async (req, res) => {
 module.exports = {
   register,
   login,
+  forgotPassword,
   changePassword,
   googleLogin,
   uploadAvatar,

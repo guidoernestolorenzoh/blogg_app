@@ -1,5 +1,5 @@
 const express = require("express");
-const { register, login, getMe, uploadAvatar, updateProfile, googleLogin, toggleFollow, changePassword, getAuthorProfile} = require("../controllers/authController");
+const { register, login, getMe, uploadAvatar, updateProfile, googleLogin, forgotPassword, toggleFollow, changePassword, getAuthorProfile} = require("../controllers/authController");
 const { protect } = require("../middleware/auth");
 const {storage, fileFilter} = require('../config/multer');
 const multer = require('multer');
@@ -11,6 +11,7 @@ const uploads = multer({ storage, limits: { fileSize: 5120000 },fileFilter });
 
 router.post('/register', register);
 router.post('/login', login);
+router.post('/forgot-password', forgotPassword);
 router.post('/google', googleLogin);
 router.patch('/change-password', protect, changePassword);
 router.post('/:id/follow', protect, toggleFollow)

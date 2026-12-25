@@ -14,6 +14,13 @@ const userSchema = new mongoose.Schema(
       sparse: true,
       trim: true,
     },
+    resetPasswordToken: {
+      type: String,
+      trim: true,
+    },
+    resetPasswordExpires: {
+      type: Date,
+    },
     email: {
       type: String,
       required: [true, 'El email es obligatorio'],
@@ -75,6 +82,8 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 userSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.password;
+    delete ret.resetPasswordToken;
+    delete ret.resetPasswordExpires;
     delete ret.__v;
     return ret;
   },

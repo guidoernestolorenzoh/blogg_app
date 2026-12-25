@@ -6,7 +6,7 @@ import { Person, Key, Envelope } from "@gravity-ui/icons";
 import { useTheme } from "../store/useThemeStore";
 import Image from "../components/Image";
 import Input from "../components/Inputs/Input";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { validateField } from "../utils";
 import { useAuthStore } from "../store/useAuthStore";
 import { toast } from "@heroui/react";
@@ -205,6 +205,15 @@ const Login = () => {
                 <p className="text-md ml-3 text-red-500">{errors.password}</p>
               )}
             </label>
+
+            {haveAccount && (
+              <Link to="/forgot-password">
+                <p className="text-md text-gray-300 cursor-pointer">
+                  Forgot your password?
+                </p>
+              </Link>
+            )}
+
             <div className="flex w-full items-center gap-3 px-4 text-gray-400">
               <Separator className="flex-1" />
               <span className="shrink-0 text-sm">or</span>
