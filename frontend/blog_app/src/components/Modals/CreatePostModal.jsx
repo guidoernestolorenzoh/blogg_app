@@ -29,7 +29,7 @@ const CreatePostModal = ({
   onOpenChange,
 }) => {
   const isEditing = Boolean(post);
-  const { createPost, updatePost } = usePostStore();
+  const { createPost, updatePost, fetchTagSuggestions, tagSuggestions } = usePostStore();
   const { categories, fetchCategories } = useCategoryStore();
   const fileInputRef = useRef(null);
   const [prevPostId, setPrevPostId] = useState(post?._id);
@@ -55,6 +55,7 @@ const CreatePostModal = ({
 
   useEffect(() => {
     fetchCategories();
+    fetchTagSuggestions();
   }, []);
 
   if (post?._id !== prevPostId) {
@@ -317,6 +318,7 @@ const CreatePostModal = ({
                           Solo puede escribir hasta 5 etiquetas
                         </span>
                         <TagInput
+                          suggestions={tagSuggestions}
                           key={post?._id || "new"}
                           tags={postData?.tags || []}
                           setTags={(data) => {

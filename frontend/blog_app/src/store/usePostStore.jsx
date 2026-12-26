@@ -12,24 +12,24 @@ export const usePostStore = create((set, get) => ({
   myPosts: [],
   relatedPosts: [],
   sidebarPosts: [],
+  tagSuggestions: [],
 
   fetchSidebarPosts: async () => {
-      try {
-        const res = await fetch(`${API_URL}/posts`, {
-          method: "GET",
-        });
-        const data = await res.json();
-        if (!res.ok)
-          throw new Error(data.message || "Error al cargar los posts");
-        set({ sidebarPosts: data });
-      } catch (error) {
-        set({ error: error.message });
-      } 
-      return;
+    try {
+      const res = await fetch(`${API_URL}/posts`, {
+        method: "GET",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Error al cargar los posts");
+      set({ sidebarPosts: data });
+    } catch (error) {
+      set({ error: error.message });
+    }
+    return;
   },
 
   fetchPostById: async (id) => {
-    const token = useAuthStore.getState().token;    
+    const token = useAuthStore.getState().token;
     set({ post: null, loading: true, error: null });
     try {
       const res = await fetch(`${API_URL}/posts/${id}`, {
@@ -40,7 +40,9 @@ export const usePostStore = create((set, get) => ({
       if (!res.ok) throw new Error(data.message || "Error al cargar el post");
 
       set({ post: data });
-      const isOwner = data.author?._id?.toString() === useAuthStore.getState().user?._id?.toString();
+      const isOwner =
+        data.author?._id?.toString() ===
+        useAuthStore.getState().user?._id?.toString();
       if (data.status !== "draft" && !isOwner) {
         let viewed = [];
         try {
@@ -49,12 +51,12 @@ export const usePostStore = create((set, get) => ({
         } catch {
           viewed = [];
         }
-  
+
         if (viewed.includes(id)) return;
-  
+
         viewed.push(id);
         localStorage.setItem("viewedPosts", JSON.stringify(viewed));
-  
+
         const viewRes = await fetch(`${API_URL}/posts/${id}/view`, {
           method: "POST",
         });
@@ -67,14 +69,13 @@ export const usePostStore = create((set, get) => ({
           get().fetchSidebarPosts();
         }
       }
-      
     } catch (error) {
       set({ error: error.message });
     } finally {
       set({ loading: false });
     }
   },
-  
+
   publishPost: async (id) => {
     const token = useAuthStore.getState().token;
     set({ error: null });
@@ -93,13 +94,13 @@ export const usePostStore = create((set, get) => ({
           ? get().posts.map((p) => (p._id === id ? data : p))
           : [data, ...get().posts],
       });
-      
+
       await get().fetchSidebarPosts();
       return data;
-      } catch (error) {
-        set({ error: error.message });
-        throw error;
-      }
+    } catch (error) {
+      set({ error: error.message });
+      throw error;
+    }
   },
 
   fetchPosts: async (page) => {
@@ -138,11 +139,28 @@ export const usePostStore = create((set, get) => ({
       if (page === 1) set({ loading: false });
     }
   },
-  
+
+  fetchTagSuggestions: async () => {
+    try {
+      const res = await fetch(`${API_URL}/posts/tags`, {
+        method: "GET",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Error al cargar las tags");
+
+      set({ tagSuggestions: data });
+    } catch (error) {
+      set({ error: error.message });
+    }
+    return;
+  },
+
   fetchPostsByTags: async (tag, page, limit) => {
     if (page === 1) set({ loading: true, error: null });
     try {
-      const res = await fetch(`${API_URL}/posts?tag=${encodeURIComponent(tag)}&page=${page}&limit=${limit}`);
+      const res = await fetch(
+        `${API_URL}/posts?tag=${encodeURIComponent(tag)}&page=${page}&limit=${limit}`,
+      );
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Error al cargar los posts");
       if (page === 1) {
@@ -156,7 +174,7 @@ export const usePostStore = create((set, get) => ({
       if (page === 1) set({ loading: false });
     }
   },
-  
+
   fetchMyPosts: async (page) => {
     const token = useAuthStore.getState().token;
     if (!page) {
@@ -170,7 +188,7 @@ export const usePostStore = create((set, get) => ({
         if (!res.ok)
           throw new Error(data.message || "Error al cargar los posts");
 
-        set({ myPosts: data })
+        set({ myPosts: data });
       } catch (error) {
         set({ error: error.message });
       } finally {
@@ -189,7 +207,10 @@ export const usePostStore = create((set, get) => ({
       if (page === 1) {
         set({ myPosts: data.posts, hasMore: data.hasMore });
       } else {
-        set({ myPosts: [...get().myPosts, ...data.posts], hasMore: data.hasMore });
+        set({
+          myPosts: [...get().myPosts, ...data.posts],
+          hasMore: data.hasMore,
+        });
       }
     } catch (error) {
       set({ error: error.message });
@@ -206,12 +227,13 @@ export const usePostStore = create((set, get) => ({
       formData.append("title", postData.title);
       formData.append("content", postData.content);
       formData.append("category", postData.category);
-      
+
       postData.tags?.forEach((tag) => formData.append("tags", tag));
       if (postData.coverImage instanceof File) {
         formData.append("coverImage", postData.coverImage);
       }
-      if (postData.status !== undefined) formData.append("status", postData.status);
+      if (postData.status !== undefined)
+        formData.append("status", postData.status);
 
       const res = await fetch(`${API_URL}/posts`, {
         method: "POST",
@@ -264,7 +286,6 @@ export const usePostStore = create((set, get) => ({
         post: get().post?._id === id ? data.post : get().post,
         posts: get().posts.map((p) => (p._id === id ? data.post : p)),
         myPosts: get().myPosts.map((p) => (p._id === id ? data.post : p)),
-
       });
       await get().fetchSidebarPosts();
       return data.post;
@@ -286,7 +307,7 @@ export const usePostStore = create((set, get) => ({
       set({
         post: data,
         posts: get().posts.map((p) => (p._id === id ? data : p)),
-        myPosts: get().myPosts.map((p) => (p._id === id ? data : p))
+        myPosts: get().myPosts.map((p) => (p._id === id ? data : p)),
       });
       get().fetchSidebarPosts();
       return data;
@@ -295,7 +316,7 @@ export const usePostStore = create((set, get) => ({
       throw error;
     }
   },
-  
+
   sharePost: async (id) => {
     try {
       const res = await fetch(`${API_URL}/posts/${id}/share`, {
@@ -306,7 +327,7 @@ export const usePostStore = create((set, get) => ({
       set({
         post: data,
         posts: get().posts.map((p) => (p._id === id ? data : p)),
-        myPosts: get().myPosts.map((p) => (p._id === id ? data : p))
+        myPosts: get().myPosts.map((p) => (p._id === id ? data : p)),
       });
       get().fetchSidebarPosts();
       return data;
@@ -315,7 +336,7 @@ export const usePostStore = create((set, get) => ({
       throw error;
     }
   },
-  
+
   deletePost: async (id) => {
     const token = useAuthStore.getState().token;
     try {
@@ -327,8 +348,8 @@ export const usePostStore = create((set, get) => ({
       if (!res.ok) throw new Error(data.message || "Error al eliminar");
       set({
         post: get().post?._id === id ? null : get().post,
-        posts: get().posts.filter((p) => p._id !== id ),
-        myPosts: get().myPosts.filter((p) => p._id !== id )
+        posts: get().posts.filter((p) => p._id !== id),
+        myPosts: get().myPosts.filter((p) => p._id !== id),
       });
       await get().fetchSidebarPosts();
       return data;
@@ -337,7 +358,7 @@ export const usePostStore = create((set, get) => ({
       throw error;
     }
   },
-  
+
   fetchRelatedPosts: async (id) => {
     set({ relatedPosts: [], error: null });
     try {
@@ -345,7 +366,10 @@ export const usePostStore = create((set, get) => ({
         method: "GET",
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Error al obtener los post relacionados");
+      if (!res.ok)
+        throw new Error(
+          data.message || "Error al obtener los post relacionados",
+        );
       set({ relatedPosts: data });
       return data;
     } catch (error) {
