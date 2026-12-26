@@ -20,6 +20,7 @@ import CategoryPage from './pages/CategoryPage/CategoryPage'
 import SearchPage from './pages/SearchPage/SearchPage'
 import MyPosts from './pages/MyPosts/MyPosts'
 import ForgotPassword from './components/ForgotPassword'
+import ResetPassword from './pages/ResetPassword/ResetPassword'
 
 
 function App() {  
@@ -49,6 +50,8 @@ function App() {
         <Route path='/login' element={<Login />} />
         {/* Forgot password Page */}        
         <Route path='/forgot-password' element={<ForgotPassword />} />
+        {/* Reset password Page */}        
+        <Route path='/reset-password/:token' element={<ResetPassword />} />
         {/* Main Pages navbar */}
         <Route path='/' element={<AppLayout />}>          
           <Route index element={<Home />}/>

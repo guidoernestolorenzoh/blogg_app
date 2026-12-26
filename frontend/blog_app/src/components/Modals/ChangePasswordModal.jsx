@@ -156,7 +156,7 @@ const ChangePasswordModal = ({
                       <div className="w-full flex flex-col gap-y-2">
                         <Input
                           type="password"
-                          autoComplete="new-password"
+                          autoComplete="confirm-password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           required

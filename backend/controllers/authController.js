@@ -115,12 +115,10 @@ const changePassword = async (req, res) => {
       message: "Contraseña cambiada satisfactoriamente!",
     });
   } catch (error) {
-    res
-      .status(500)
-      .json({
-        message: "Error al cambiar la contraseñas",
-        error: error.message,
-      });
+    res.status(500).json({
+      message: "Error al cambiar la contraseñas",
+      error: error.message,
+    });
   }
 };
 
@@ -202,6 +200,61 @@ const forgotPassword = async (req, res) => {
   }
 };
 
+const resetPassword = async (req, res) => {
+  const token = req.params.token;
+  try {
+    const { newPassword, confirmPassword } = req.body;
+
+    if (
+      !newPassword ||
+      !newPassword.trim() ||
+      !confirmPassword ||
+      !confirmPassword.trim()
+    ) {
+      return res.status(400).json({ message: "Por favor, rellene los campos" });
+    }
+
+    if (newPassword.length < 6) {
+      return res
+        .status(400)
+        .json({ message: "La contraseña debe tener al menos 6 caracteres" });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ message: "Las contraseñas no coinciden" });
+    }
+
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(token)
+      .digest("hex");
+    
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: Date.now()},
+    });
+    
+    
+    if (!user) {
+      return res
+        .status(400)
+        .json({ message: "El enlace no es válido o ya caducó" });
+    }
+
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+    res.status(200).json({
+      message: "Contraseña cambiada correctamente",
+    });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error al restablecer la contraseña", error: error.message });
+  }
+};
+
 const googleLogin = async (req, res) => {
   try {
     const { credential } = req.body;
@@ -258,12 +311,10 @@ const googleLogin = async (req, res) => {
       token: generateToken(user),
     });
   } catch (error) {
-    res
-      .status(500)
-      .json({
-        message: "Error al iniciar sesión con Google",
-        error: error.message,
-      });
+    res.status(500).json({
+      message: "Error al iniciar sesión con Google",
+      error: error.message,
+    });
   }
 };
 
@@ -357,6 +408,7 @@ module.exports = {
   googleLogin,
   uploadAvatar,
   getMe,
+  resetPassword,
   updateProfile,
   toggleFollow,
   getAuthorProfile,

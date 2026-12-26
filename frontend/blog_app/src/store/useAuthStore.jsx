@@ -78,6 +78,20 @@ export const useAuthStore = create((set, get) => ({
 
     return data;
   },
+  resetPassword: async (token, newPassword, confirmPassword) => {
+    const res = await fetch(`${API_URL}/auth/reset-password/${token}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ newPassword, confirmPassword }),
+    });
+    
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message);
+
+    return data;
+  },
   logout: () => {
     localStorage.removeItem("token");
     set({ user: null, token: null });
