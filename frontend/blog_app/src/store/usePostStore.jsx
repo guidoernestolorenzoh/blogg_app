@@ -13,6 +13,7 @@ export const usePostStore = create((set, get) => ({
   relatedPosts: [],
   sidebarPosts: [],
   tagSuggestions: [],
+  suggestionsRightBar: { posts: [], authors: [], tags: [] },
 
   fetchSidebarPosts: async () => {
     try {
@@ -22,6 +23,24 @@ export const usePostStore = create((set, get) => ({
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Error al cargar los posts");
       set({ sidebarPosts: data });
+    } catch (error) {
+      set({ error: error.message });
+    }
+    return;
+  },
+
+  fetchSearchSuggestions: async (query) => {
+    try {
+      const res = await fetch(
+        `${API_URL}/posts/search-suggestions?q=${encodeURIComponent(query)}`,
+        {
+          method: "GET",
+        },
+      );
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Error al cargar las sugerencias");
+      set({ suggestionsRightBar: data });
     } catch (error) {
       set({ error: error.message });
     }

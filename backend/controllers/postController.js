@@ -5,6 +5,13 @@ const Comment = require("../models/Comment");
 const { generarExcerpt, normalizeTags } = require("../utils/text");
 const { notifyFollowers } = require("../utils/notifications");
 const Notification = require("../models/Notification");
+const User = require("../models/User");
+
+const sinAcentos = (texto) =>
+  texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 const createPost = async (req, res) => {
   try {
@@ -199,6 +206,49 @@ const tagPosts = async (req, res) => {
     res
       .status(500)
       .json({ message: "Error al obtener las etiquetas", error: error.message });
+  }
+};
+
+const searchSuggestionPosts = async (req, res) => {
+  try {
+    const q = (req.query.q || "").trim();
+    if (!q) {
+      return res.status(200).json({ posts: [], authors: [], tags: [] });
+    }
+
+    const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = { $regex: safeQ, $options: "i" };
+
+    const [posts, authors, allTags] = await Promise.all([
+      Post.find({
+        status: "published",
+        $or: [{ title: regex }, { content: regex }, { tags: regex }],
+      })
+        .select("title coverImage author createdAt")
+        .populate("author", "name avatar")
+        .sort({ createdAt: -1 })
+        .limit(5),
+      User.find({ name: regex })
+        .select("name avatar bio title")
+        .limit(3),
+      Post.aggregate([
+        { $match: { status: "published" } },
+        { $unwind: "$tags" },
+        { $group: { _id: "$tags", count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+        { $project: { _id: 0, name: "$_id", count: 1 } },
+      ]),
+    ]);
+
+    const tags =  allTags
+    .filter((t) => sinAcentos(t.name).includes(sinAcentos(q)))
+    .slice(0, 5);
+
+    return res.status(200).json({posts, authors, tags});
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error al obtener sugerencias", error: error.message });
   }
 };
 
@@ -445,6 +495,7 @@ module.exports = {
   updatePost,
   getMyPosts,
   sharePost,
+  searchSuggestionPosts,
   tagPosts,
   relatedContent,
   deletePost,

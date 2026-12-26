@@ -1,12 +1,7 @@
 import Search from "./Search";
 import { useTheme } from "../store/useThemeStore";
 import { Description, Label, Separator, Tooltip, Chip } from "@heroui/react";
-import {
-  Heart,
-  Comment,
-  NodesRight,
-  Eye,
-} from "@gravity-ui/icons";
+import { Heart, Comment, NodesRight, Eye } from "@gravity-ui/icons";
 import { timeAgo } from "../utils";
 import Profile from "./Profile";
 import { usePostStore } from "../store/usePostStore";
@@ -54,6 +49,7 @@ const RightBar = () => {
       <div className="flex flex-col">
         {/* search */}
         <Search
+          variant="suggestions"
           theme={theme}
           placeholder="Search here..."
           iconPosition="top-[20px] left-[12PX]"

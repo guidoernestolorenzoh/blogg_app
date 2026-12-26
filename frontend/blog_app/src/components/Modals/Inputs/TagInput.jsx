@@ -24,7 +24,7 @@ const TagInput = ({ tags, setTags, suggestions = [] }) => {
     if (!newTag) return;
 
     const isDuplicate = tags.some(
-      (t) => t.name.toLowerCase() === newTag.toLowerCase(),
+      (t) => sinAcentos(t.name) === sinAcentos(newTag),
     );
     if (!isDuplicate && tags.length < 5) {
       setTags([...tags, { id: crypto.randomUUID(), name: newTag }]);
@@ -51,7 +51,7 @@ const TagInput = ({ tags, setTags, suggestions = [] }) => {
   };
 
   const disponibles = suggestions.filter(
-    (s) => !tags.some((t) => t.name.toLowerCase() === s.name.toLowerCase()),
+    (s) => !tags.some((t) => sinAcentos(t.name) === sinAcentos(s.name)),
   );
 
   return (

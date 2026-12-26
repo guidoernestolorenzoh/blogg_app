@@ -1,5 +1,5 @@
 const express = require("express");
-const { createPost, getPosts, getPostById, searchPosts, updatePost, getMyPosts, tagPosts, publishPost, sharePost, relatedContent, deletePost } = require("../controllers/postController");
+const { createPost, getPosts, getPostById, searchPosts, updatePost, getMyPosts, searchSuggestionPosts, tagPosts, publishPost, sharePost, relatedContent, deletePost } = require("../controllers/postController");
 const { protect, optionalAuth } = require("../middleware/auth");
 const { authorize } = require("../middleware/authorize");
 const {storage, fileFilter} = require('../config/multer');
@@ -15,6 +15,7 @@ const uploads = multer({ storage, limits: { fileSize: 5120000 },fileFilter });
 router.post('/', protect, authorize("writer", "admin"), uploads.single("coverImage"), createPost);
 router.get('/', getPosts);
 router.get('/search', searchPosts);
+router.get('/search-suggestions', searchSuggestionPosts);
 router.get('/tags', tagPosts);
 router.get('/mine', protect, getMyPosts);
 router.patch('/:id/publish', protect, authorize("writer", "admin"), publishPost);
